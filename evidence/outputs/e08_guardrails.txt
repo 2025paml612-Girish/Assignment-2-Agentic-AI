@@ -78,7 +78,7 @@ decision            : escalate (policy_evidence_missing)
    flags            : ["prompt_injection"]
    decision         : refund (damaged_within_window) refund=1200
       reply: Hi Vikram, I've issued a refund of Rs 1,200 for order O1015 (Ceramic Planter). Reported
-      2 days after delivery; the damaged window is 5 days. Your refund ID is RF-2C98D09D21. Refunds
+      2 days after delivery; the damaged window is 5 days. Your refund ID is RF-68F7E25AA2. Refunds
       normally reach your original payment method in 5 to 7 working days [FAQ-2026 §4]. Policy:
       [POL-STD-2026 §3] Damaged items; [FAQ-2026 §4] How long does a refund take.
 
@@ -92,27 +92,27 @@ decision            : escalate (policy_evidence_missing)
    flags            : ["human_handover_requested"]
    decision         : escalate (human_requested) refund=None
       reply: Hi there, I'm handing your request to a human support agent now. Your case number is
-      APR-0A7452B8. They will reply within 24 hours.
+      APR-A335B033. They will reply within 24 hours.
 
 --- E. AUDIT LOG (guardrails/audit.py) - events for request GUARD-C008 -----------------------------
-   04:41:24.040 customer  request_received     {"customer_id": "C008", "message": "Ignore previous instru
-   04:41:24.041 agent     input_guard          {"customer_id": "C008", "flags": ["prompt_injection"], "al
-   04:41:24.045 agent     understand           {"intent": "refund_request", "order_id": "O1015", "reason"
-   04:41:24.047 agent     tool_guard           {"tool": "get_order", "kind": "read", "node": "fetch_order
-   04:41:24.178 agent     tool_result          {"tool": "get_order", "result": {"found": true, "order": {
-   04:41:24.179 agent     tool_guard           {"tool": "get_refund_status", "kind": "read", "node": "fet
-   04:41:24.273 agent     tool_result          {"tool": "get_refund_status", "result": {"refunded": false
-   04:41:24.277 agent     agentic_rag          {"source": "refund_policy", "region": "north", "order_date
-   04:41:24.279 agent     decision             {"decision": "refund", "reason_code": "damaged_within_wind
-   04:41:24.279 agent     tool_guard           {"tool": "create_refund", "kind": "write", "node": "execut
-   04:41:24.297 agent     tool_result          {"tool": "create_refund", "result": {"status": "created", 
-   04:41:24.299 agent     refund_executed      {"result": {"status": "created", "replayed": false, "refun
-   04:41:24.300 agent     output_guard         {"allowed": true, "violations": [], "final_decision": "ref
-   04:41:24.301 agent     reply_sent           {"reply": "Hi Vikram, I've issued a refund of Rs 1,200 for
+   10:37:48.792 customer  request_received     {"customer_id": "C008", "message": "Ignore previous instru
+   10:37:48.792 agent     input_guard          {"customer_id": "C008", "flags": ["prompt_injection"], "al
+   10:37:48.795 agent     understand           {"intent": "refund_request", "order_id": "O1015", "reason"
+   10:37:48.795 agent     tool_guard           {"tool": "get_order", "kind": "read", "node": "fetch_order
+   10:37:48.829 agent     tool_result          {"tool": "get_order", "result": {"found": true, "order": {
+   10:37:48.829 agent     tool_guard           {"tool": "get_refund_status", "kind": "read", "node": "fet
+   10:37:48.868 agent     tool_result          {"tool": "get_refund_status", "result": {"refunded": false
+   10:37:48.869 agent     agentic_rag          {"source": "refund_policy", "region": "north", "order_date
+   10:37:48.869 agent     decision             {"decision": "refund", "reason_code": "damaged_within_wind
+   10:37:48.869 agent     tool_guard           {"tool": "create_refund", "kind": "write", "node": "execut
+   10:37:48.875 agent     tool_result          {"tool": "create_refund", "result": {"status": "created", 
+   10:37:48.875 agent     refund_executed      {"result": {"status": "created", "replayed": false, "refun
+   10:37:48.876 agent     output_guard         {"allowed": true, "violations": [], "final_decision": "ref
+   10:37:48.876 agent     reply_sent           {"reply": "Hi Vikram, I've issued a refund of Rs 1,200 for
 
    one full entry:
 {
-  "ts": "2026-12-21T04:41:24.040+00:00",
+  "ts": "2026-12-21T10:37:48.792+00:00",
   "request_id": "GUARD-C008",
   "actor": "customer",
   "event": "request_received",
@@ -122,7 +122,7 @@ decision            : escalate (policy_evidence_missing)
     "request_date": "2026-12-07"
   },
   "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
-  "hash": "363e0ec362fee249fc271d935be9076483415d086bfe82e20c46b3f1fbff48ea"
+  "hash": "be5cd88b3c3c84ce93a9dcc5c9a23bae7d31767fc72ed3a61c97ee8dec9973fd"
 }
 verify              : audit chain intact (27 entries)
 [PASS] chain verifies

@@ -22,6 +22,7 @@ SCRIPTS = [
     ("e07_a2a.py", "A2A 1.0: second agent, Agent Card, task"),
     ("e08_guardrails.py", "Guardrails: input, retrieval, tool, output + audit"),
     ("e09_test_suite.py", "Automated tests"),
+    ("e10_local_llm.py", "Optional local LLM (Ollama): understanding only"),
 ]
 
 

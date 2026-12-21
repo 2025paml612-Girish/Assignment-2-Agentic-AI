@@ -10,29 +10,29 @@ attempt 1           : mcp:create_refund: transient: Error executing tool create_
                       payment gateway timeout (refund was committed, response lost)
 attempt 2           : mcp:create_refund: ok
 final decision      : refund
-refund returned     : {"refund_id": "RF-EED5E0DBA3", "status": "already_processed", "replayed":
+refund returned     : {"refund_id": "RF-75F5697686", "status": "already_processed", "replayed":
                       true, "amount": 1299}
-ledger rows O1004   : [["RF-EED5E0DBA3", "O1004", 1299, "auto", 1,
+ledger rows O1004   : [["RF-75F5697686", "O1004", 1299, "auto", 1,
                       "idem-821d8fc068e4e94cdd03ae7f61a1275f"]]
 [PASS] A: exactly one refund although the first call 'failed'
 
 --- B. Customer repeats the same request (new request id) ------------------------------------------
-request ids         : REQ-286e630d32 vs REQ-1fa033ec31
+request ids         : REQ-79beb1148c vs REQ-71a7f82bd3
 workflow path       : input_guard > understand > fetch_order > reply > output_guard
 reason code         : already_refunded
-refund id returned  : RF-EED5E0DBA3
+refund id returned  : RF-75F5697686
 reply:
-    Hi Ravi, order O1004 has already been refunded (refund RF-EED5E0DBA3, Rs 1,299). Each order can be refunded only once, so no second refund was made.
+    Hi Ravi, order O1004 has already been refunded (refund RF-75F5697686, Rs 1,299). Each order can be refunded only once, so no second refund was made.
 [PASS] B: same refund id, still one row
 
 --- C. Five identical requests for O1001 at the same moment (asyncio.gather) -----------------------
-request 1           : refund refund=RF-4224262F5A status=succeeded
-request 2           : refund refund=RF-4224262F5A status=created
-request 3           : refund refund=RF-4224262F5A status=succeeded
-request 4           : refund refund=RF-4224262F5A status=succeeded
-request 5           : refund refund=RF-4224262F5A status=succeeded
+request 1           : refund refund=RF-DAA5DFBA00 status=already_processed
+request 2           : refund refund=RF-DAA5DFBA00 status=created
+request 3           : refund refund=RF-DAA5DFBA00 status=succeeded
+request 4           : refund refund=RF-DAA5DFBA00 status=succeeded
+request 5           : refund refund=RF-DAA5DFBA00 status=succeeded
 ledger rows O1001   : 1
-replay_count        : 0
+replay_count        : 1
 [PASS] C: one refund id across 5 concurrent requests
 
 --- D/E. Direct MCP calls to create_refund ---------------------------------------------------------
@@ -40,9 +40,9 @@ D. same key replayed:
 {
   "status": "already_processed",
   "replayed": true,
-  "refund_id": "RF-4224262F5A",
+  "refund_id": "RF-DAA5DFBA00",
   "amount": 1499,
-  "replay_count": 0
+  "replay_count": 1
 }
 E. different key, same order:
 {
@@ -54,10 +54,10 @@ E. different key, same order:
 [PASS] D/E: still one row for O1001
 
 --- F. Supervisor approves the same over-limit case twice ------------------------------------------
-case queued         : APR-060FC5F5 status=pending
-first approve       : {"refund_id": "RF-DDA23E84DC", "status": "created", "amount": 2500,
+case queued         : APR-704D86A7 status=pending
+first approve       : {"refund_id": "RF-94669F7DAB", "status": "created", "amount": 2500,
                       "approved_by": "human:priya"}
-second approve      : {"refund_id": "RF-DDA23E84DC", "status": "already_processed", "amount": 2500,
+second approve      : {"refund_id": "RF-94669F7DAB", "status": "already_processed", "amount": 2500,
                       "approved_by": "human:priya"}
 [PASS] F: one refund for O1013
 

@@ -30,7 +30,7 @@ create_refund(amount=2500, approved_by='auto'):
 create_refund(amount=2500, approved_by='human:priya'):
 {
   "status": "created",
-  "refund_id": "RF-2CBAAF11B0",
+  "refund_id": "RF-A6F9AB4880",
   "amount": 2500,
   "approved_by": "human:priya"
 }

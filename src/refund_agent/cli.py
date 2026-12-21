@@ -9,6 +9,8 @@ Commands
   serve-logistics     start the A2A logistics partner agent on its own
   approvals           list | approve | reject queued human-approval cases
   audit               show | verify the hash-chained audit log
+  llm-check           check the optional LLM (Ollama / OpenAI / Anthropic) and try one classification
+  mock-ollama         run a stand-in Ollama server for demos/tests when real Ollama is not installed
   card                print the logistics agent's A2A Agent Card
   graph               print the workflow graph (Mermaid)
   reset               delete runtime state (payments, approvals, audit)
@@ -41,6 +43,9 @@ def _print_state(st, verbose: bool = True) -> None:
     sm = st.summary()
     print(f"Request   : {sm['request_id']}   customer={sm['customer_id']}   order={sm['order_id']}   reason={sm['reason']}")
     print(f"Path      : {' → '.join(sm['path'])}")
+    if st.understanding:
+        print(f"Understood: reason={st.understanding.reason} order={st.understanding.order_id} "
+              f"via {st.understanding.method}")
     if sm["input_flags"]:
         print(f"Input     : flags={sm['input_flags']}")
     if verbose and st.rag:
@@ -88,7 +93,8 @@ async def _chat(args) -> int:
     from .workflow.agent import open_agent
     approver = _interactive_approver if args.approval == "interactive" else None
     async with open_agent(approval_mode=args.approval, approver=approver) as agent:
-        print(f"Chatting as customer {args.customer}. Type 'quit' to exit.")
+        from . import llm
+        print(f"Chatting as customer {args.customer}  (LLM: {llm.describe()}). Type 'quit' to exit.")
         while True:
             try:
                 msg = input("\nYou: ").strip()
@@ -102,6 +108,8 @@ async def _chat(args) -> int:
                                                   request_date=date.fromisoformat(args.date) if args.date else date.today()))
             print("\nAgent: " + textwrap.fill(st.reply, W))
             print(f"       [{st.final_decision} | {' → '.join(st.trace)}]")
+            if st.understanding:
+                print(f"       [understood via {st.understanding.method}]")
     return 0
 
 
@@ -231,12 +239,14 @@ async def _eval(args) -> int:
                 "approved_by": (st.refund or {}).get("approved_by", ""),
                 "approval_id": (st.approval or {}).get("approval_id", ""),
                 "approval_status": (st.approval or {}).get("status", ""),
+                "nlu_method": st.understanding.method if st.understanding else "",
                 "input_flags": "; ".join(st.input_flags), "retries": len(st.retries),
                 "workflow_path": " > ".join(st.trace), "label_rationale": c.get("why", ""), "reply": st.reply,
             })
             rows.append((c["id"], c["customer_id"], c["expected"], got, "✓" if hit else "✗",
                          st.decision.reason_code if st.decision else "-", amt))
-    _hr("EVALUATION: 20 labelled cases")
+    from . import llm
+    _hr(f"EVALUATION: 20 labelled cases   (LLM: {llm.describe()})")
     print(f"{'case':5} {'cust':5} {'expected':9} {'got':9} {'ok':2} {'reason_code':38} {'refund':>7}")
     for r in rows:
         print(f"{r[0]:5} {r[1]:5} {r[2]:9} {str(r[3]):9} {r[4]:2} {r[5]:38} {r[6]:>7}")
@@ -315,6 +325,40 @@ def _audit(args) -> int:
     return 0
 
 
+def _llm_check(args) -> int:
+    """Show the LLM configuration, check that it answers, and classify one sample message."""
+    import time
+    from . import llm
+    from .nlu.understand import understand
+    _hr("LLM CHECK")
+    for k, v in llm.status().items():
+        print(f"{k:28}: {v}")
+    if llm.provider() == "none":
+        print("\nNo LLM configured: the agent uses its deterministic rules (this is the default).")
+        print("To use a local model:  ollama pull llama3.2   then   uv run refund-agent llm-check --llm ollama")
+        return 0
+    sample = args.message
+    t0 = time.perf_counter()
+    u = understand(sample, False)
+    took = time.perf_counter() - t0
+    print(f"\nsample message              : {sample}")
+    print(f"understood                  : intent={u.intent} order_id={u.order_id} reason={u.reason}")
+    print(f"method                      : {u.method}")
+    print(f"time                        : {took:.2f} s (the first call also loads the model)")
+    ok = u.method.startswith("llm:")
+    print("RESULT                      : " + ("PASS - the LLM answered and its answer was validated" if ok
+                                            else "FALLBACK - rules were used; see the reason above"))
+    return 0 if ok else 1
+
+
+def _apply_llm_flags(args) -> None:
+    """--llm / --llm-model override .env for this command only (set before any Settings is created)."""
+    if getattr(args, "llm", None):
+        os.environ["LLM_PROVIDER"] = args.llm
+    if getattr(args, "llm_model", None):
+        os.environ["LLM_MODEL"] = args.llm_model
+
+
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -334,7 +378,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--date")
     c.add_argument("--approval", choices=approval_choices, default=None)
 
-    sub.add_parser("demo", help="walk through every feature")
+    d = sub.add_parser("demo", help="walk through every feature")
     e = sub.add_parser("eval", help="run the 20 labelled cases")
     e.add_argument("--cases", default=str(get_settings().data_dir / "eval" / "cases.json"))
     e.add_argument("--keep-runtime", action="store_true", help="use ./runtime instead of a fresh temp dir")
@@ -359,7 +403,24 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("graph", help="print the workflow graph as Mermaid")
     sub.add_parser("reset", help="delete runtime state")
 
+    lc = sub.add_parser("llm-check", help="check the optional LLM and classify one sample message")
+    lc.add_argument("--message", default="My kettle from order 01005 came in pieces, the lid is gone.")
+    mo = sub.add_parser("mock-ollama", help="stand-in Ollama server for demos/tests (not a real model)")
+    mo.add_argument("--port", type=int, default=11434)
+    for sp in (r, c, d, e, lc):
+        sp.add_argument("--llm", choices=["none", "ollama", "openai", "anthropic"],
+                        help="LLM provider for this command (overrides LLM_PROVIDER in .env)")
+        sp.add_argument("--llm-model", help="model name, e.g. llama3.2, qwen2.5:3b, gpt-4o-mini")
+
     args = p.parse_args(argv)
+    _apply_llm_flags(args)
+    if args.cmd == "llm-check":
+        return _llm_check(args)
+    if args.cmd == "mock-ollama":
+        from .devtools.mock_ollama import serve as mock_serve
+        print(f"Mock Ollama (NOT a real model) on http://127.0.0.1:{args.port}  - Ctrl+C to stop")
+        mock_serve(args.port)
+        return 0
     if args.cmd == "run":
         return asyncio.run(_run_one(args))
     if args.cmd == "chat":

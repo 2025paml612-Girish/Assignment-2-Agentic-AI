@@ -80,14 +80,14 @@ FAQ question not covered: known=False  note=Evidence still weak after rewrites. 
    C003: 'Order O1005 kettle came smashed up :('
    decision=refund (damaged_within_window)
       reply: Hi Meera, I've issued a refund of Rs 1,850 for order O1005 (Electric Kettle). Reported
-      8 days after delivery; the damaged window is 10 days. Your refund ID is RF-554A84E2E4. Refunds
+      8 days after delivery; the damaged window is 10 days. Your refund ID is RF-C642ED8DC9. Refunds
       normally reach your original payment method in 5 to 7 working days [FAQ-2026 §4]. Policy:
       [POL-NE-2025 §3] Damaged or wrong item received; [FAQ-2026 §4] How long does a refund take.
 
    C006: 'The towels in O1012 arrived torn.'
    decision=escalate (policy_unknown)
       reply: Hi Karan, I don't know which refund policy applies to your order, and I won't guess.
-      I've passed it to a specialist. Your case number is APR-3147A7E9.
+      I've passed it to a specialist. Your case number is APR-05D07577.
 
    C004: 'Mixer grinder O1007 is faulty.'
    decision=reject (outside_refund_window_warranty_applies)

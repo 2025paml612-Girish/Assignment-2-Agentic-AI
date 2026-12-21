@@ -60,7 +60,7 @@ partner started as  : embedded
 >>> POST /a2a/jsonrpc  SendMessage
 {
   "jsonrpc": "2.0",
-  "id": "18265945",
+  "id": "62550a86",
   "method": "SendMessage",
   "params": {
     "message": {
@@ -84,14 +84,14 @@ partner started as  : embedded
 <<< HTTP 200  A2A-Version: 1.0
 {
   "jsonrpc": "2.0",
-  "id": "18265945",
+  "id": "62550a86",
   "result": {
     "task": {
-      "id": "task-e709ee5893fc",
-      "contextId": "ctx-1254a9741c2a",
+      "id": "task-c6f50c1f9b11",
+      "contextId": "ctx-b69cec24a22d",
       "status": {
         "state": "TASK_STATE_WORKING",
-        "timestamp": "2026-12-21T04:41:01+00:00"
+        "timestamp": "2026-12-21T10:37:40+00:00"
       },
       "history": [
         {
@@ -118,19 +118,20 @@ partner started as  : embedded
 [PASS] task created in TASK_STATE_WORKING
 
 --- 3. GetTask polling until a terminal state ------------------------------------------------------
-   poll 1: TASK_STATE_COMPLETED
+   poll 1: TASK_STATE_WORKING
+   poll 2: TASK_STATE_COMPLETED
 final task:
 {
-  "id": "task-e709ee5893fc",
-  "contextId": "ctx-1254a9741c2a",
+  "id": "task-c6f50c1f9b11",
+  "contextId": "ctx-b69cec24a22d",
   "status": {
     "state": "TASK_STATE_COMPLETED",
-    "timestamp": "2026-12-21T04:41:02+00:00",
+    "timestamp": "2026-12-21T10:37:40+00:00",
     "message": {
-      "messageId": "msg-a4548c50",
+      "messageId": "msg-ffdfd9fb",
       "role": "ROLE_AGENT",
-      "contextId": "ctx-1254a9741c2a",
-      "taskId": "task-e709ee5893fc",
+      "contextId": "ctx-b69cec24a22d",
+      "taskId": "task-c6f50c1f9b11",
       "parts": [
         {
           "text": "Shipment TRK-1009 status: delivered"
@@ -158,7 +159,7 @@ final task:
   ],
   "artifacts": [
     {
-      "artifactId": "art-1da06081",
+      "artifactId": "art-f96761b1",
       "name": "delivery-status",
       "parts": [
         {
@@ -199,8 +200,8 @@ final task:
 --- 4. Other task states ---------------------------------------------------------------------------
 no tracking_id      : TASK_STATE_REJECTED - A data part with tracking_id is required
 unknown tracking id : TASK_STATE_FAILED - Unknown tracking id TRK-NOPE
-cancel while working: TASK_STATE_COMPLETED
-[FAIL] REJECTED, FAILED and CANCELED states work
+cancel while working: TASK_STATE_CANCELED
+[PASS] REJECTED, FAILED and CANCELED states work
 
 --- 5. JSON-RPC errors -----------------------------------------------------------------------------
 unknown task id     : {"code": -32001, "message": "TaskNotFoundError"}
@@ -209,7 +210,7 @@ unknown method      : {"code": -32601, "message": "Method not found"}
 --- 6. Transient failure + bounded retry (TRK-FLAKY-1017 answers 503 the first time) ---------------
 attempt 1           : transient: A2A HTTP 503
 attempt 2           : ok
-result              : {"task_id": "task-d6762dc452da", "state": "TASK_STATE_COMPLETED", "status":
+result              : {"task_id": "task-09b2523ed9e7", "state": "TASK_STATE_COMPLETED", "status":
                       "lost", "promised_date": "2026-11-22"}
 [PASS] 503 retried, task then completed
 
@@ -217,7 +218,7 @@ result              : {"task_id": "task-d6762dc452da", "state": "TASK_STATE_COMP
 
    C005: 'Order O1009 was never received.'
    partner card     : SwiftShip Logistics Partner Agent
-   A2A task         : task-6ce08b160394 TASK_STATE_COMPLETED status=delivered
+   A2A task         : task-12306e570d66 TASK_STATE_COMPLETED status=delivered
    decision         : reject (delivered_with_proof)
       reply: Hi Fatima, I'm sorry, I can't refund order O1009 (Novel - Paperback). The logistics
       partner shows delivery on 2026-11-30 with proof of delivery (signature+photo). If you believe
@@ -226,16 +227,16 @@ result              : {"task_id": "task-d6762dc452da", "state": "TASK_STATE_COMP
 
    C003: 'My order O1006 never arrived.'
    partner card     : SwiftShip Logistics Partner Agent
-   A2A task         : task-342d6e290a67 TASK_STATE_COMPLETED status=lost
+   A2A task         : task-43e41686b80d TASK_STATE_COMPLETED status=lost
    decision         : refund (parcel_lost)
       reply: Hi Meera, I've issued a refund of Rs 1,200 for order O1006 (Cookbook Set). The
-      logistics partner confirmed the parcel is lost. Your refund ID is RF-E5CDC84D24. Refunds
+      logistics partner confirmed the parcel is lost. Your refund ID is RF-96FCE103E4. Refunds
       normally reach your original payment method in 5 to 7 working days [FAQ-2026 §4]. Policy:
       [POL-NE-2025 §5] Non-delivery and lost parcels; [FAQ-2026 §4] How long does a refund take.
 
    C005: 'My headphones O1010 have not arrived yet.'
    partner card     : SwiftShip Logistics Partner Agent
-   A2A task         : task-f2f990d102c8 TASK_STATE_COMPLETED status=in_transit
+   A2A task         : task-9fbb482676a2 TASK_STATE_COMPLETED status=in_transit
    decision         : reject (in_transit_within_grace)
       reply: Hi Fatima, I'm sorry, I can't refund order O1010 (Over-ear Headphones). The parcel is
       in transit and 2 days past the promised date (2026-12-08); refunds start after 5 days. Please
@@ -243,4 +244,4 @@ result              : {"task_id": "task-d6762dc452da", "state": "TASK_STATE_COMP
       [POL-STD-2026 §6] Non-delivery and lost parcels.
 [PASS] proof -> reject, lost -> refund, in transit within grace -> reject
 
-[FAIL] EVIDENCE 7 overall
+[PASS] EVIDENCE 7 overall

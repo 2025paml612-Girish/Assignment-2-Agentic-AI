@@ -1,0 +1,106 @@
+====================================================================================================
+EVIDENCE 10: OPTIONAL LOCAL LLM (OLLAMA) - understanding only, policy still decides
+====================================================================================================
+real Ollama         : Ollama reachable at http://localhost:11434 but model 'llama3.2' is not pulled.
+                      Run: ollama pull llama3.2
+LLM backend         : STAND-IN mock Ollama at http://127.0.0.1:8911 (implements the Ollama HTTP API;
+                      not a language model)
+
+--- 1. llm.status() --------------------------------------------------------------------------------
+provider            : ollama
+model               : llama3.2
+timeout_s           : 60.0
+base_url            : http://127.0.0.1:8911
+reachable_and_model_ready: true
+detail              : Ollama reachable at http://127.0.0.1:8911, model llama3.2 available
+models_on_server    : ["llama3.2:latest"]
+enabled             : true
+
+--- 2. Rules vs LLM on paraphrased complaints ------------------------------------------------------
+message                                                    rules          LLM            via
+My kettle from order 01005 came in pieces, the lid is gone unknown        damaged        llm:ollama/llama3.2; rules said unknown
+Order O1017 yoga mat never showed up.                      unknown        not_delivered  llm:ollama/llama3.2; rules said unknown
+The speaker O1013 doesn't switch on at all.                unknown        defective      llm:ollama/llama3.2; rules said unknown
+My order 01011 has not arrived yet.                        not_delivered  not_delivered  llm:ollama/llama3.2
+[PASS] LLM path answered
+
+--- 3. The request the agent sent to Ollama POST /api/chat (structured output) ---------------------
+{
+  "model": "llama3.2",
+  "messages": [
+    {
+      "role": "system",
+      "content": "You classify customer messages for an e-commerce refund desk. Reply with JSON only: {\"inte..."
+    },
+    {
+      "role": "user",
+      "content": "My kettle from order 01005 came in pieces, the lid is gone."
+    }
+  ],
+  "stream": false,
+  "format": {
+    "type": "object",
+    "properties": {
+      "intent": {
+        "type": "string",
+        "enum": [
+          "refund_request",
+          "product_question",
+          "human_handover"
+        ]
+      },
+      "order_id": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "reason": {
+        "type": "string",
+        "enum": [
+          "damaged",
+          "wrong_item",
+          "defective",
+          "change_of_mind",
+          "not_delivered",
+          "unknown"
+        ]
+      }
+    },
+    "required": [
+      "intent",
+      "order_id",
+      "reason"
+    ]
+  },
+  "options": {
+    "temperature": 0,
+    "seed": 7
+  },
+  "keep_alive": "10m"
+}
+[PASS] stream=false, temperature 0, JSON Schema format
+
+--- 4. End to end: LLM changes understanding, the policy engine still decides ----------------------
+
+   [rules only] understood via rules
+   decision         : escalate (reason_unclear)
+   citations        : []
+      reply: Hi Meera, I've passed your request for order O1005 to a specialist. The complaint type
+      is unclear. Your case number is APR-DE5B2A4B.
+
+   [with LLM] understood via llm:ollama/llama3.2; rules said unknown
+   decision         : refund (damaged_within_window)
+   citations        : ["[POL-NE-2025 §3]", "[FAQ-2026 §4]"]
+      reply: Hi Meera, I've issued a refund of Rs 1,850 for order O1005 (Electric Kettle). Reported
+      8 days after delivery; the damaged window is 10 days. Your refund ID is RF-DC74217833. Refunds
+      normally reach your original payment method in 5 to 7 working days [FAQ-2026 §4]. Policy:
+      [POL-NE-2025 §3] Damaged or wrong item received; [FAQ-2026 §4] How long does a refund take.
+[PASS] rules: reason unclear -> escalate; LLM: damaged -> refund under POL-NE-2025 §3
+
+--- 5. Fallback when Ollama is down ----------------------------------------------------------------
+method              : rules (LLM ollama/llama3.2 unavailable: Ollama not reachable at
+                      http://127.0.0.1:9 (ConnectTimeout). Start it with: ollama serve)
+[PASS] falls back to rules with the reason recorded
+
+[PASS] EVIDENCE 10 overall

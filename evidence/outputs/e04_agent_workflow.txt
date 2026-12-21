@@ -72,7 +72,7 @@ max steps           : 40
    {'op': 'demo', 'attempt': 2, 'outcome': 'transient: simulated outage #2'}
    {'op': 'demo', 'attempt': 3, 'outcome': 'ok'}
 result              : ok on attempt 3
-waits between attempts (s): [0.11, 0.21]
+waits between attempts (s): [0.1, 0.2]
 [PASS] recovers on the 3rd attempt with exponential backoff (0.1, 0.2)
 always failing      : gave up after 3 attempts: service down
 [PASS] loop is bounded: exactly 3 calls then RetryExhausted
@@ -93,23 +93,23 @@ attempt 3           : a2a:delivery_status: transient: agent card unreachable: Al
 delivery_error      : gave up after 3 attempts: agent card unreachable: All connection attempts
                       failed
 decision            : escalate (logistics_unavailable)
-elapsed             : 7.11 s (bounded)
+elapsed             : 6.67 s (bounded)
 reply:
     Hi Meera, I've passed your request for order O1006 to a specialist. The logistics partner could
-    not confirm the delivery status. Your case number is APR-2A059F04.
+    not confirm the delivery status. Your case number is APR-48A7BB87.
 [PASS] gives up after 3 attempts and escalates (never guesses)
 
 --- Part 3a: approval mode = queue, then supervisor resumes via resume_approval() ------------------
 decision            : escalate (above_auto_limit)
-approval            : {"approval_id": "APR-CFEBE67E", "kind": "refund_approval", "status":
+approval            : {"approval_id": "APR-3F528A03", "kind": "refund_approval", "status":
                       "pending", "amount": 2500}
 customer reply:
     Hi Neha, your request for order O1013 meets the policy. Reported 2 days after delivery; the
     wrong item window is 7 days. The refund of Rs 2,500 is above the Rs 2,000 auto-refund limit, so
-    a supervisor must approve it. Your case number is APR-CFEBE67E. You'll hear back within 24
+    a supervisor must approve it. Your case number is APR-3F528A03. You'll hear back within 24
     hours. Policy: [POL-STD-2026 §4] Wrong item delivered.
-pending queue       : ["APR-123BE7FE", "APR-7886BFEF", "APR-2A059F04", "APR-CFEBE67E"]
-after approve       : {"refund_id": "RF-97E4101380", "amount": 2500, "approved_by": "human:priya",
+pending queue       : ["APR-6A8FE5DD", "APR-F0C46053", "APR-48A7BB87", "APR-3F528A03"]
+after approve       : {"refund_id": "RF-35FFD4D29E", "amount": 2500, "approved_by": "human:priya",
                       "status": "created"}
 [PASS] queued case paid only after human approval
 
@@ -123,10 +123,10 @@ reply:
 [PASS] rejected by human -> no payment
 
 --- Part 3b: approval mode = interactive (operator callback says yes) ------------------------------
-   >> operator sees case APR-03DF7C89 Rs 4,999: answers 'y', reviewer 'arun'
+   >> operator sees case APR-2A009C09 Rs 4,999: answers 'y', reviewer 'arun'
 path                : input_guard > understand > fetch_order > retrieve_policy > decide >
                       human_review > execute_refund > reply > output_guard
-refund              : {"refund_id": "RF-49A1EF013D", "amount": 4999, "approved_by": "human:arun"}
+refund              : {"refund_id": "RF-ABD23F5746", "amount": 4999, "approved_by": "human:arun"}
 [PASS] interactive approval leads to execute_refund
 
 --- Branch coverage: (node, label) pairs actually followed in this run -----------------------------

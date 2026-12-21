@@ -33,26 +33,30 @@ class Settings:
     runtime_dir: Path = field(default_factory=lambda: _env_path("REFUND_RUNTIME_DIR", PROJECT_ROOT / "runtime"))
 
     # Guardrail: hard limit for refunds issued without a human (INR).
-    auto_refund_limit_inr: int = int(os.environ.get("AUTO_REFUND_LIMIT_INR", "2000"))
+    auto_refund_limit_inr: int = field(default_factory=lambda: int(os.environ.get("AUTO_REFUND_LIMIT_INR", "2000")))
 
     # A2A logistics partner agent.
-    logistics_host: str = os.environ.get("LOGISTICS_HOST", "127.0.0.1")
-    logistics_port: int = int(os.environ.get("LOGISTICS_PORT", "8765"))
+    logistics_host: str = field(default_factory=lambda: os.environ.get("LOGISTICS_HOST", "127.0.0.1"))
+    logistics_port: int = field(default_factory=lambda: int(os.environ.get("LOGISTICS_PORT", "8765")))
 
     # Bounded retry loop.
-    max_tool_attempts: int = int(os.environ.get("MAX_TOOL_ATTEMPTS", "3"))
-    retry_base_delay_s: float = float(os.environ.get("RETRY_BASE_DELAY_S", "0.2"))
+    max_tool_attempts: int = field(default_factory=lambda: int(os.environ.get("MAX_TOOL_ATTEMPTS", "3")))
+    retry_base_delay_s: float = field(default_factory=lambda: float(os.environ.get("RETRY_BASE_DELAY_S", "0.2")))
 
     # Agentic RAG.
-    max_query_rewrites: int = int(os.environ.get("MAX_QUERY_REWRITES", "2"))
-    relevance_threshold: float = float(os.environ.get("RELEVANCE_THRESHOLD", "0.35"))
+    max_query_rewrites: int = field(default_factory=lambda: int(os.environ.get("MAX_QUERY_REWRITES", "2")))
+    relevance_threshold: float = field(default_factory=lambda: float(os.environ.get("RELEVANCE_THRESHOLD", "0.35")))
 
     # Human approval mode: queue | interactive | auto-approve | auto-reject
-    approval_mode: str = os.environ.get("APPROVAL_MODE", "queue")
+    approval_mode: str = field(default_factory=lambda: os.environ.get("APPROVAL_MODE", "queue"))
 
-    # Optional LLM (understanding + query rewrite only). none | openai | anthropic
-    llm_provider: str = os.environ.get("LLM_PROVIDER", "none").lower()
-    llm_model: str = os.environ.get("LLM_MODEL", "")
+    # Optional LLM (understanding + query rewrite only). none | ollama | openai | anthropic
+    llm_provider: str = field(default_factory=lambda: os.environ.get("LLM_PROVIDER", "none").strip().lower())
+    llm_model: str = field(default_factory=lambda: os.environ.get("LLM_MODEL", "").strip())
+    llm_timeout_s: float = field(default_factory=lambda: float(os.environ.get("LLM_TIMEOUT_S", "60")))
+    # Local LLM via Ollama (https://ollama.com). No API key; the model runs on this machine.
+    ollama_base_url: str = field(default_factory=lambda: os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434"))
+    ollama_keep_alive: str = field(default_factory=lambda: os.environ.get("OLLAMA_KEEP_ALIVE", "10m"))
 
     @property
     def orders_file(self) -> Path:

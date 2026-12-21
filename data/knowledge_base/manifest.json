@@ -1,0 +1,4 @@
+{
+  "description": "Approved knowledge sources. A document is used only if its doc_id is listed here AND its front matter says approved: true.",
+  "approved_doc_ids": ["POL-STD-2025", "POL-STD-2026", "POL-NE-2025", "WAR-2026", "FAQ-2026"]
+}

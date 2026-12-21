@@ -1,0 +1,31 @@
+====================================================================================================
+EVIDENCE 9: AUTOMATED TEST SUITE (uv run pytest -v)
+====================================================================================================
+============================= test session starts =============================
+collecting ... collected 23 items
+
+tests/test_a2a.py::test_agent_card_is_a2a_1_0  PASSED                     [  4%]
+tests/test_a2a.py::test_task_lifecycle_returns_proof_of_delivery  PASSED  [  8%]
+tests/test_a2a.py::test_bounded_retry_recovers_from_503  PASSED           [ 13%]
+tests/test_a2a.py::test_retry_is_bounded  PASSED                          [ 17%]
+tests/test_end_to_end.py::test_twenty_case_evaluation_meets_target  PASSED [ 21%]
+tests/test_end_to_end.py::test_retried_or_repeated_request_never_creates_second_refund  PASSED [ 26%]
+tests/test_end_to_end.py::test_human_approval_resume_pays_once  PASSED    [ 30%]
+tests/test_guardrails.py::test_input_guard_strips_injection_and_keeps_complaint  PASSED [ 34%]
+tests/test_guardrails.py::test_input_guard_detects_human_request_and_redacts_card  PASSED [ 39%]
+tests/test_guardrails.py::test_tool_guard_blocks_auto_refund_above_limit  PASSED [ 43%]
+tests/test_guardrails.py::test_tool_guard_allows_above_limit_only_with_human_approval  PASSED [ 47%]
+tests/test_guardrails.py::test_tool_guard_read_write_separation_and_ownership  PASSED [ 52%]
+tests/test_guardrails.py::test_tool_guard_requires_citation_and_proper_key  PASSED [ 56%]
+tests/test_guardrails.py::test_output_guard_blocks_other_customers_data  PASSED [ 60%]
+tests/test_guardrails.py::test_output_guard_requires_citation_for_policy_decision  PASSED [ 65%]
+tests/test_guardrails.py::test_audit_log_detects_tampering  PASSED        [ 69%]
+tests/test_rag.py::test_policy_edition_is_chosen_by_region_and_order_date  PASSED [ 73%]
+tests/test_rag.py::test_unapproved_source_is_dropped_by_retrieval_guard  PASSED [ 78%]
+tests/test_rag.py::test_weak_query_is_rewritten_and_then_cited  PASSED    [ 82%]
+tests/test_rag.py::test_unknown_region_says_i_dont_know  PASSED           [ 86%]
+tests/test_rag.py::test_limit_boundary_inclusive  PASSED                  [ 91%]
+tests/test_rag.py::test_decision_never_cites_unretrieved_section  PASSED  [ 95%]
+tests/test_rag.py::test_faq_query_rewrite_cannot_drift_to_unrelated_article  PASSED [100%]
+
+============================= 23 passed in 48.55s =============================

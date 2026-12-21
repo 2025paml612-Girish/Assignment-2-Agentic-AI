@@ -1,0 +1,110 @@
+====================================================================================================
+EVIDENCE 5: AGENTIC RAG
+====================================================================================================
+
+--- Knowledge base inventory (rag/knowledge_base.py) -----------------------------------------------
+approved by manifest: ["FAQ-2026", "POL-NE-2025", "POL-STD-2025", "POL-STD-2026", "WAR-2026"]
+doc_id          type           regions               effective                 sections
+FAQ-2026        product_faq    all                   2025-01-01 -> open               5
+POL-NE-2025     refund_policy  northeast             2025-01-01 -> open               7
+POL-STD-2025    refund_policy  north,south           2025-01-01 -> 2026-06-30         7
+POL-STD-2026    refund_policy  north,south           2026-07-01 -> open               8
+COMMUNITY-TIPS  refund_policy  all                   2025-01-01 -> open               1
+WAR-2026        warranty       all                   2025-01-01 -> open               3
+
+--- 1. CHOOSES A SOURCE (rag/router.choose_sources) ------------------------------------------------
+   intent=refund_request    reason=damaged    text='my earbuds arrived broken'                -> ['refund_policy']
+   intent=refund_request    reason=defective  text='watch stopped working'                    -> ['refund_policy', 'warranty']
+   intent=product_question  reason=unknown    text='How do I fix earbuds that do not pair?'   -> ['product_faq']
+   intent=product_question  reason=unknown    text='Is my kettle covered by warranty?'        -> ['warranty']
+[PASS] refund->policy, defective->policy+warranty, question->faq, warranty question->warranty
+
+--- 2. POLICY BY REGION AND DATE (retrieval guard filters editions) --------------------------------
+   region=north      order_date=2026-06-10  -> edition=POL-STD-2025  known=True  dropped_reasons=['not_yet_effective', 'region_mismatch', 'unapproved_source']
+   region=north      order_date=2026-07-10  -> edition=POL-STD-2026  known=True  dropped_reasons=['expired', 'region_mismatch', 'unapproved_source']
+   region=south      order_date=2025-03-01  -> edition=POL-STD-2025  known=True  dropped_reasons=['not_yet_effective', 'region_mismatch', 'unapproved_source']
+   region=northeast  order_date=2026-11-15  -> edition=POL-NE-2025   known=True  dropped_reasons=['region_mismatch', 'unapproved_source']
+   region=west       order_date=2026-11-30  -> edition=NONE          known=False dropped_reasons=['region_mismatch', 'unapproved_source']
+[PASS] June-2026 north -> POL-STD-2025; July-2026 north -> POL-STD-2026; northeast -> POL-NE-2025
+
+--- 3. GRADES RESULTS + 4. REWRITES A WEAK QUERY ---------------------------------------------------
+retrieval guard     : kept 7 chunks, dropped [('POL-STD-2025§1', 'region_mismatch'), ('POL-
+                      STD-2025§2', 'region_mismatch'), ('POL-STD-2025§3', 'region_mismatch'), ('POL-
+                      STD-2025§4', 'region_mismatch'), ('POL-STD-2025§5', 'region_mismatch'), ('POL-
+                      STD-2025§6', 'region_mismatch'), ('POL-STD-2025§7', 'region_mismatch'), ('POL-
+                      STD-2026§1', 'region_mismatch'), ('POL-STD-2026§2', 'region_mismatch'), ('POL-
+                      STD-2026§3', 'region_mismatch'), ('POL-STD-2026§4', 'region_mismatch'), ('POL-
+                      STD-2026§5', 'region_mismatch'), ('POL-STD-2026§6', 'region_mismatch'), ('POL-
+                      STD-2026§7', 'region_mismatch'), ('POL-STD-2026§8', 'region_mismatch'),
+                      ('COMMUNITY-TIPS§1', 'unapproved_source')]
+
+   attempt_0: grade=WEAK
+      query: Order O1005 kettle came smashed up :(
+      POL-NE-2025§7  score=0.445 term_hit=False relevant=False
+      POL-NE-2025§1  score=0.270 term_hit=False relevant=False
+      POL-NE-2025§2  score=0.000 term_hit=False relevant=False
+
+   attempt_1: grade=GOOD
+      query: item arrived damaged broken report damage within days of delivery full refund
+      POL-NE-2025§3  score=0.761 term_hit=True  relevant=True
+      POL-NE-2025§4  score=0.574 term_hit=False relevant=False
+      POL-NE-2025§5  score=0.484 term_hit=False relevant=False
+queries used        : 2
+final citations     : ["[POL-NE-2025 §3] Damaged or wrong item received"]
+[PASS] first query graded weak, rewrite graded good
+
+--- Same question with good wording needs no rewrite -----------------------------------------------
+queries used        : 1
+grade               : good
+citations           : ["[POL-NE-2025 §3]"]
+
+--- 5a. CITES SOURCES - warranty and FAQ retrieval -------------------------------------------------
+warranty citations  : ["[WAR-2026 §2] Warranty periods by category"]
+appliance months    : 24
+faq citations       : ["[FAQ-2026 §4] How long does a refund take", "[FAQ-2026 §5] How do I track my
+                      parcel"]
+[PASS] warranty and FAQ answers carry citations
+
+--- 5b. SAYS IT DOES NOT KNOW ----------------------------------------------------------------------
+west region has no approved policy: known=False  note=No approved refund_policy for region=west on 2026-11-30. I
+                      don't know.
+[PASS] 'west region has no approved policy' -> not known
+order date before any policy edition: known=False  note=No approved refund_policy for region=north on 2024-05-01. I
+                      don't know.
+[PASS] 'order date before any policy edition' -> not known
+FAQ question not covered: known=False  note=Evidence still weak after rewrites. I don't know.
+[PASS] 'FAQ question not covered' -> not known
+
+--- End to end: what the customer sees -------------------------------------------------------------
+
+   C003: 'Order O1005 kettle came smashed up :('
+   decision=refund (damaged_within_window)
+      reply: Hi Meera, I've issued a refund of Rs 1,850 for order O1005 (Electric Kettle). Reported
+      8 days after delivery; the damaged window is 10 days. Your refund ID is RF-554A84E2E4. Refunds
+      normally reach your original payment method in 5 to 7 working days [FAQ-2026 §4]. Policy:
+      [POL-NE-2025 §3] Damaged or wrong item received; [FAQ-2026 §4] How long does a refund take.
+
+   C006: 'The towels in O1012 arrived torn.'
+   decision=escalate (policy_unknown)
+      reply: Hi Karan, I don't know which refund policy applies to your order, and I won't guess.
+      I've passed it to a specialist. Your case number is APR-3147A7E9.
+
+   C004: 'Mixer grinder O1007 is faulty.'
+   decision=reject (outside_refund_window_warranty_applies)
+      reply: Hi Arjun, I'm sorry, I can't refund order O1007 (Mixer Grinder). Reported 9 days after
+      delivery, past the 7-day refund window. The item is within its 24-month warranty, so it can be
+      repaired or replaced. Policy: [POL-STD-2025 §4] Defective items; [WAR-2026 §2] Warranty
+      periods by category.
+
+   C001: 'How do I fix earbuds that do not pair?'
+   decision=info (answered_from_kb)
+      reply: Hi there, Wireless earbuds do not pair. Place both earbuds in the case, hold the case
+      button for 10 seconds until the light blinks white, then remove the old pairing from your
+      phone and pair again. Most pairing problems are fixed by this reset. [FAQ-2026 §1]
+
+   C001: 'Can I pay with bitcoin?'
+   decision=info (dont_know)
+      reply: Hi there, I don't know the answer to that from our approved help articles, so I've
+      passed it to our team.
+
+[PASS] EVIDENCE 5 overall

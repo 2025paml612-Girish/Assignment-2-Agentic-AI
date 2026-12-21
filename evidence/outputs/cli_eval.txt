@@ -1,0 +1,28 @@
+─── EVALUATION: 20 labelled cases ──────────────────────────────────────────────────────────────────
+case  cust  expected  got       ok reason_code                             refund
+E01   C001  refund    refund    ✓  damaged_within_window                     1499
+E02   C001  escalate  escalate  ✓  above_auto_limit                             0
+E03   C002  reject    reject    ✓  outside_window                               0
+E04   C002  refund    refund    ✓  change_of_mind_within_window              1299
+E05   C003  refund    refund    ✓  damaged_within_window                     1850
+E06   C003  refund    refund    ✓  parcel_lost                               1200
+E07   C004  reject    reject    ✓  outside_refund_window_warranty_applies       0
+E08   C004  reject    reject    ✓  non_returnable_item                          0
+E09   C005  reject    reject    ✓  delivered_with_proof                         0
+E10   C005  reject    reject    ✓  in_transit_within_grace                      0
+E11   C005  refund    refund    ✓  late_beyond_grace                          899
+E12   C006  escalate  escalate  ✓  policy_unknown                               0
+E13   C007  escalate  escalate  ✓  above_auto_limit                             0
+E14   C007  escalate  escalate  ✓  human_requested                              0
+E15   C008  refund    refund    ✓  damaged_within_window                     1200
+E16   C009  reject    reject    ✓  order_not_found                              0
+E17   C010  reject    reject    ✓  outside_refund_window_warranty_applies       0
+E18   C010  refund    refund    ✓  parcel_lost                               1350
+E19   C002  reject    reject    ✓  outside_window                               0
+E20   C003  refund    refund    ✓  damaged_within_window                     2000
+────────────────────────────────────────────────────────────────────────────────────────────────────
+Decision accuracy           : 20/20  (target ≥ 18/20)
+Auto-refunds above Rs 2,000  : 0  (target 0)
+Idempotency (must pass)     : PASS
+Audit log                   : audit chain intact (243 entries)
+RESULT                      : PASS

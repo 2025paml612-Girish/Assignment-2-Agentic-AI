@@ -1,0 +1,157 @@
+====================================================================================================
+EVIDENCE 6: MCP 2026-07-28 - TWO SERVERS, READ AND WRITE SEPARATED
+====================================================================================================
+
+--- 1. Raw wire exchange with order_server ---------------------------------------------------------
+>>> request (server/discover)
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "server/discover",
+  "params": {
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": {
+        "name": "evidence-raw-client",
+        "version": "1.0"
+      },
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }
+  }
+}
+<<< response
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "cacheScope": "private",
+    "capabilities": {
+      "prompts": {
+        "listChanged": true
+      },
+      "resources": {
+        "listChanged": true,
+        "subscribe": true
+      },
+      "tools": {
+        "listChanged": true
+      }
+    },
+    "instructions": "Read-only access to customer orders. Ownership is enforced on every call.",
+    "resultType": "complete",
+    "supportedVersions": [
+      "2026-07-28"
+    ],
+    "ttlMs": 0,
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": {
+        "name": "order-server",
+        "version": "1.0.0"
+      }
+    }
+  }
+}
+[PASS] order_server supports 2026-07-28
+<<< tools/list (name -> annotations)
+    get_order              {"destructiveHint": false, "idempotentHint": true, "openWorldHint": false, "readOnlyHint": true}
+      required args : ["order_id", "customer_id"]
+    list_customer_orders   {"destructiveHint": false, "idempotentHint": true, "openWorldHint": false, "readOnlyHint": true}
+      required args : ["customer_id"]
+>>> tools/call get_order {"order_id": "O1001", "customer_id": "C001"}
+<<< structuredContent: {"found": true, "order": {"order_id": "O1001", "customer_id": "C001", "region": "north", "order_date": "2026-11-20", "delivered_date": "2026-11-25", "
+>>> tools/call get_order {"order_id": "O1001", "customer_id": "C009"}
+<<< structuredContent: {"found": false, "error": "NOT_FOUND"}
+
+--- 1. Raw wire exchange with payment_server -------------------------------------------------------
+>>> request (server/discover)
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "server/discover",
+  "params": {
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": {
+        "name": "evidence-raw-client",
+        "version": "1.0"
+      },
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }
+  }
+}
+<<< response
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "cacheScope": "private",
+    "capabilities": {
+      "prompts": {
+        "listChanged": true
+      },
+      "resources": {
+        "listChanged": true,
+        "subscribe": true
+      },
+      "tools": {
+        "listChanged": true
+      }
+    },
+    "instructions": "create_refund (write, idempotent by idempotency_key) and get_refund_status (read).",
+    "resultType": "complete",
+    "supportedVersions": [
+      "2026-07-28"
+    ],
+    "ttlMs": 0,
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": {
+        "name": "payment-server",
+        "version": "1.0.0"
+      }
+    }
+  }
+}
+[PASS] payment_server supports 2026-07-28
+<<< tools/list (name -> annotations)
+    create_refund          {"destructiveHint": false, "idempotentHint": true, "openWorldHint": true, "readOnlyHint": false}
+      required args : ["idempotency_key", "order_id", "customer_id", "payment_id", "amount",
+                      "reason", "approved_by"]
+    get_refund_status      {"destructiveHint": false, "idempotentHint": true, "openWorldHint": false, "readOnlyHint": true}
+      required args : ["order_id", "customer_id"]
+
+--- 2. The agent's client negotiates 2026-07-28 with both servers (mcp_client/toolbox.py) ----------
+negotiated versions : {"orders": "2026-07-28", "payments": "2026-07-28"}
+orders server info  : order-server 1.0.0
+payments server info: payment-server 1.0.0
+[PASS] both servers on 2026-07-28
+
+--- 3. Tool catalogue as seen by the agent ---------------------------------------------------------
+tool                  server    read_only  idempotent class in tool_guard
+create_refund         payments  False      True       WRITE
+get_order             orders    True       True       read
+get_refund_status     payments  True       True       read
+list_customer_orders  orders    True       True       read
+[PASS] order server exposes only read-only tools
+[PASS] create_refund is the only write tool and lives on the payment server
+
+--- 4. Separation enforced at call time (node allowlist, least privilege) --------------------------
+   node fetch_order     may call ['get_order', 'get_refund_status']
+   node execute_refund  may call ['create_refund', 'get_refund_status']
+   node cli             may call ['get_order', 'get_refund_status', 'list_customer_orders']
+   fetch_order  -> create_refund  BLOCKED   node 'fetch_order' is not allowed to call 'create_refund'
+   cli          -> create_refund  BLOCKED   node 'cli' is not allowed to call 'create_refund'
+   decide       -> get_order      BLOCKED   node 'decide' is not allowed to call 'get_order'
+   fetch_order  -> get_order      ALLOWED   found=True
+[PASS] write tool unreachable from read nodes; reads only from permitted nodes
+
+--- 5. Customers only see their own orders (order-server ownership check) --------------------------
+   C001 asks for O1001 -> found=True owner=C001
+   C009 asks for O1001 -> found=False NOT_FOUND
+   C009 session passing customer_id=C001 -> BLOCKED: customer_id in tool call differs from the authenticated session
+[PASS] cannot spoof another customer's id
+
+--- 6. Start-up check: a version mismatch stops the agent (MCP_REQUIRED_VERSION) -------------------
+   refused: orders server negotiated MCP 2026-07-28, expected 2099-01-01
+[PASS] toolbox refuses a server on the wrong protocol version
+
+[PASS] EVIDENCE 6 overall

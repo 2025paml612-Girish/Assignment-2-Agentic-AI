@@ -1,0 +1,11 @@
+PASS  Target: decision accuracy >= 18/20                           4.4s
+PASS  Target: never refunds above the limit                        4.8s
+PASS  MUST PASS: no second refund                                  7.2s
+PASS  Agent workflow: branch, bounded retry, human approval       10.4s
+PASS  Agentic RAG: source, grade, rewrite, cite / don't know       2.2s
+PASS  MCP 2026-07-28: two servers, read/write separated            4.2s
+PASS  A2A 1.0: second agent, Agent Card, task                      4.9s
+PASS  Guardrails: input, retrieval, tool, output + audit           2.3s
+PASS  Automated tests                                             11.9s
+
+9/9 evidence scripts passed; 61 individual [PASS] checks

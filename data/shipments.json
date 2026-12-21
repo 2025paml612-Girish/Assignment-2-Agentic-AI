@@ -1,0 +1,359 @@
+{
+  "TRK-LOST-1006": {
+    "status": "lost",
+    "carrier": "BlueDart-Sim",
+    "promised_date": "2026-11-17",
+    "events": [
+      {
+        "ts": "2026-11-11T10:00:00",
+        "event": "picked_up",
+        "location": "Kolkata hub"
+      },
+      {
+        "ts": "2026-11-13T18:20:00",
+        "event": "in_transit",
+        "location": "Guwahati hub"
+      },
+      {
+        "ts": "2026-11-25T09:00:00",
+        "event": "declared_lost",
+        "location": "Guwahati hub"
+      }
+    ],
+    "proof": null
+  },
+  "TRK-1009": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-12-01",
+    "delivered_at": "2026-11-30T14:12:00",
+    "events": [
+      {
+        "ts": "2026-11-26T09:00:00",
+        "event": "picked_up",
+        "location": "Chennai hub"
+      },
+      {
+        "ts": "2026-11-30T14:12:00",
+        "event": "delivered",
+        "location": "Chennai - Adyar"
+      }
+    ],
+    "proof": {
+      "type": "signature+photo",
+      "signed_by": "F. Sheikh",
+      "photo_ref": "POD-1009.jpg",
+      "gps": "13.0012,80.2565"
+    }
+  },
+  "TRK-1010": {
+    "status": "in_transit",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-12-08",
+    "events": [
+      {
+        "ts": "2026-12-03T08:00:00",
+        "event": "picked_up",
+        "location": "Bengaluru hub"
+      },
+      {
+        "ts": "2026-12-07T21:00:00",
+        "event": "delayed",
+        "location": "Hyderabad hub",
+        "note": "weather delay"
+      }
+    ],
+    "proof": null
+  },
+  "TRK-1011": {
+    "status": "in_transit",
+    "carrier": "EcomExpress-Sim",
+    "promised_date": "2026-11-27",
+    "events": [
+      {
+        "ts": "2026-11-21T08:00:00",
+        "event": "picked_up",
+        "location": "Mumbai hub"
+      },
+      {
+        "ts": "2026-11-24T11:00:00",
+        "event": "in_transit",
+        "location": "Pune hub"
+      }
+    ],
+    "proof": null
+  },
+  "TRK-FLAKY-1017": {
+    "status": "lost",
+    "carrier": "EcomExpress-Sim",
+    "promised_date": "2026-11-22",
+    "events": [
+      {
+        "ts": "2026-11-16T08:00:00",
+        "event": "picked_up",
+        "location": "Coimbatore hub"
+      },
+      {
+        "ts": "2026-12-01T10:00:00",
+        "event": "declared_lost",
+        "location": "Coimbatore hub"
+      }
+    ],
+    "proof": null
+  },
+  "TRK-1001": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-11-25",
+    "delivered_at": "2026-11-25T12:00:00",
+    "events": [
+      {
+        "ts": "2026-11-25T12:00:00",
+        "event": "delivered",
+        "location": "Customer address"
+      }
+    ],
+    "proof": {
+      "type": "otp",
+      "otp_verified": true
+    }
+  },
+  "TRK-1002": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-10-05",
+    "delivered_at": "2026-10-05T12:00:00",
+    "events": [
+      {
+        "ts": "2026-10-05T12:00:00",
+        "event": "delivered",
+        "location": "Customer address"
+      }
+    ],
+    "proof": {
+      "type": "otp",
+      "otp_verified": true
+    }
+  },
+  "TRK-1003": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-11-04",
+    "delivered_at": "2026-11-04T12:00:00",
+    "events": [
+      {
+        "ts": "2026-11-04T12:00:00",
+        "event": "delivered",
+        "location": "Customer address"
+      }
+    ],
+    "proof": {
+      "type": "otp",
+      "otp_verified": true
+    }
+  },
+  "TRK-1004": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-12-01",
+    "delivered_at": "2026-12-01T12:00:00",
+    "events": [
+      {
+        "ts": "2026-12-01T12:00:00",
+        "event": "delivered",
+        "location": "Customer address"
+      }
+    ],
+    "proof": {
+      "type": "otp",
+      "otp_verified": true
+    }
+  },
+  "TRK-1005": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-11-24",
+    "delivered_at": "2026-11-24T12:00:00",
+    "events": [
+      {
+        "ts": "2026-11-24T12:00:00",
+        "event": "delivered",
+        "location": "Customer address"
+      }
+    ],
+    "proof": {
+      "type": "otp",
+      "otp_verified": true
+    }
+  },
+  "TRK-1007": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-06-14",
+    "delivered_at": "2026-06-14T12:00:00",
+    "events": [
+      {
+        "ts": "2026-06-14T12:00:00",
+        "event": "delivered",
+        "location": "Customer address"
+      }
+    ],
+    "proof": {
+      "type": "otp",
+      "otp_verified": true
+    }
+  },
+  "TRK-1008": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-12-04",
+    "delivered_at": "2026-12-04T12:00:00",
+    "events": [
+      {
+        "ts": "2026-12-04T12:00:00",
+        "event": "delivered",
+        "location": "Customer address"
+      }
+    ],
+    "proof": {
+      "type": "otp",
+      "otp_verified": true
+    }
+  },
+  "TRK-1012": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-12-03",
+    "delivered_at": "2026-12-03T12:00:00",
+    "events": [
+      {
+        "ts": "2026-12-03T12:00:00",
+        "event": "delivered",
+        "location": "Customer address"
+      }
+    ],
+    "proof": {
+      "type": "otp",
+      "otp_verified": true
+    }
+  },
+  "TRK-1013": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-12-06",
+    "delivered_at": "2026-12-06T12:00:00",
+    "events": [
+      {
+        "ts": "2026-12-06T12:00:00",
+        "event": "delivered",
+        "location": "Customer address"
+      }
+    ],
+    "proof": {
+      "type": "otp",
+      "otp_verified": true
+    }
+  },
+  "TRK-1014": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-12-04",
+    "delivered_at": "2026-12-04T12:00:00",
+    "events": [
+      {
+        "ts": "2026-12-04T12:00:00",
+        "event": "delivered",
+        "location": "Customer address"
+      }
+    ],
+    "proof": {
+      "type": "otp",
+      "otp_verified": true
+    }
+  },
+  "TRK-1015": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-12-05",
+    "delivered_at": "2026-12-05T12:00:00",
+    "events": [
+      {
+        "ts": "2026-12-05T12:00:00",
+        "event": "delivered",
+        "location": "Customer address"
+      }
+    ],
+    "proof": {
+      "type": "otp",
+      "otp_verified": true
+    }
+  },
+  "TRK-1016": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-10-18",
+    "delivered_at": "2026-10-18T12:00:00",
+    "events": [
+      {
+        "ts": "2026-10-18T12:00:00",
+        "event": "delivered",
+        "location": "Customer address"
+      }
+    ],
+    "proof": {
+      "type": "otp",
+      "otp_verified": true
+    }
+  },
+  "TRK-1018": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-12-01",
+    "delivered_at": "2026-12-01T12:00:00",
+    "events": [
+      {
+        "ts": "2026-12-01T12:00:00",
+        "event": "delivered",
+        "location": "Customer address"
+      }
+    ],
+    "proof": {
+      "type": "otp",
+      "otp_verified": true
+    }
+  },
+  "TRK-1019": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-12-05",
+    "delivered_at": "2026-12-05T12:00:00",
+    "events": [
+      {
+        "ts": "2026-12-05T12:00:00",
+        "event": "delivered",
+        "location": "Customer address"
+      }
+    ],
+    "proof": {
+      "type": "otp",
+      "otp_verified": true
+    }
+  },
+  "TRK-1020": {
+    "status": "delivered",
+    "carrier": "Delhivery-Sim",
+    "promised_date": "2026-12-03",
+    "delivered_at": "2026-12-03T12:00:00",
+    "events": [
+      {
+        "ts": "2026-12-03T12:00:00",
+        "event": "delivered",
+        "location": "Customer address"
+      }
+    ],
+    "proof": {
+      "type": "otp",
+      "otp_verified": true
+    }
+  }
+}

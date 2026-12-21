@@ -1,0 +1,246 @@
+====================================================================================================
+EVIDENCE 7: A2A 1.0 - LOGISTICS PARTNER AGENT CALLED THROUGH A TASK
+====================================================================================================
+partner started as  : embedded
+
+--- 1. Agent Card discovery: GET /.well-known/agent-card.json --------------------------------------
+{
+  "name": "SwiftShip Logistics Partner Agent",
+  "description": "Reports delivery status, tracking events and proof of delivery for a shipment.",
+  "version": "1.0.0",
+  "provider": {
+    "organization": "SwiftShip Logistics (simulated partner)",
+    "url": "http://127.0.0.1:8907"
+  },
+  "supportedInterfaces": [
+    {
+      "url": "http://127.0.0.1:8907/a2a/jsonrpc",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extendedAgentCard": false
+  },
+  "defaultInputModes": [
+    "application/json",
+    "text/plain"
+  ],
+  "defaultOutputModes": [
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "delivery_status",
+      "name": "Delivery status and proof of delivery",
+      "description": "Given a tracking_id (and optionally order_id) returns status (delivered, in_transit, lost), promised date, tracking events and proof of delivery if delivered.",
+      "tags": [
+        "logistics",
+        "tracking",
+        "proof-of-delivery"
+      ],
+      "examples": [
+        "{\"tracking_id\": \"TRK-1009\", \"order_id\": \"O1009\"}"
+      ],
+      "inputModes": [
+        "application/json"
+      ],
+      "outputModes": [
+        "application/json"
+      ]
+    }
+  ]
+}
+[PASS] card advertises A2A 1.0 over JSON-RPC
+[PASS] card lists the delivery_status skill
+
+--- 2. SendMessage creates a task (TRK-1009, a delivered parcel) -----------------------------------
+>>> POST /a2a/jsonrpc  SendMessage
+{
+  "jsonrpc": "2.0",
+  "id": "18265945",
+  "method": "SendMessage",
+  "params": {
+    "message": {
+      "messageId": "msg-evidence-1",
+      "role": "ROLE_USER",
+      "parts": [
+        {
+          "data": {
+            "tracking_id": "TRK-1009",
+            "order_id": "O1009"
+          },
+          "mediaType": "application/json"
+        },
+        {
+          "text": "delivery_status"
+        }
+      ]
+    }
+  }
+}
+<<< HTTP 200  A2A-Version: 1.0
+{
+  "jsonrpc": "2.0",
+  "id": "18265945",
+  "result": {
+    "task": {
+      "id": "task-e709ee5893fc",
+      "contextId": "ctx-1254a9741c2a",
+      "status": {
+        "state": "TASK_STATE_WORKING",
+        "timestamp": "2026-12-21T04:41:01+00:00"
+      },
+      "history": [
+        {
+          "messageId": "msg-evidence-1",
+          "role": "ROLE_USER",
+          "parts": [
+            {
+              "data": {
+                "tracking_id": "TRK-1009",
+                "order_id": "O1009"
+              },
+              "mediaType": "application/json"
+            },
+            {
+              "text": "delivery_status"
+            }
+          ]
+        }
+      ],
+      "artifacts": []
+    }
+  }
+}
+[PASS] task created in TASK_STATE_WORKING
+
+--- 3. GetTask polling until a terminal state ------------------------------------------------------
+   poll 1: TASK_STATE_COMPLETED
+final task:
+{
+  "id": "task-e709ee5893fc",
+  "contextId": "ctx-1254a9741c2a",
+  "status": {
+    "state": "TASK_STATE_COMPLETED",
+    "timestamp": "2026-12-21T04:41:02+00:00",
+    "message": {
+      "messageId": "msg-a4548c50",
+      "role": "ROLE_AGENT",
+      "contextId": "ctx-1254a9741c2a",
+      "taskId": "task-e709ee5893fc",
+      "parts": [
+        {
+          "text": "Shipment TRK-1009 status: delivered"
+        }
+      ]
+    }
+  },
+  "history": [
+    {
+      "messageId": "msg-evidence-1",
+      "role": "ROLE_USER",
+      "parts": [
+        {
+          "data": {
+            "tracking_id": "TRK-1009",
+            "order_id": "O1009"
+          },
+          "mediaType": "application/json"
+        },
+        {
+          "text": "delivery_status"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "artifactId": "art-1da06081",
+      "name": "delivery-status",
+      "parts": [
+        {
+          "data": {
+            "tracking_id": "TRK-1009",
+            "order_id": "O1009",
+            "status": "delivered",
+            "carrier": "Delhivery-Sim",
+            "promised_date": "2026-12-01",
+            "delivered_at": "2026-11-30T14:12:00",
+            "events": [
+              {
+                "ts": "2026-11-26T09:00:00",
+                "event": "picked_up",
+                "location": "Chennai hub"
+              },
+              {
+                "ts": "2026-11-30T14:12:00",
+                "event": "delivered",
+                "location": "Chennai - Adyar"
+              }
+            ],
+            "proof": {
+              "type": "signature+photo",
+              "signed_by": "F. Sheikh",
+              "photo_ref": "POD-1009.jpg",
+              "gps": "13.0012,80.2565"
+            }
+          },
+          "mediaType": "application/json"
+        }
+      ]
+    }
+  ]
+}
+[PASS] WORKING -> COMPLETED with a delivery-status artifact containing proof
+
+--- 4. Other task states ---------------------------------------------------------------------------
+no tracking_id      : TASK_STATE_REJECTED - A data part with tracking_id is required
+unknown tracking id : TASK_STATE_FAILED - Unknown tracking id TRK-NOPE
+cancel while working: TASK_STATE_COMPLETED
+[FAIL] REJECTED, FAILED and CANCELED states work
+
+--- 5. JSON-RPC errors -----------------------------------------------------------------------------
+unknown task id     : {"code": -32001, "message": "TaskNotFoundError"}
+unknown method      : {"code": -32601, "message": "Method not found"}
+
+--- 6. Transient failure + bounded retry (TRK-FLAKY-1017 answers 503 the first time) ---------------
+attempt 1           : transient: A2A HTTP 503
+attempt 2           : ok
+result              : {"task_id": "task-d6762dc452da", "state": "TASK_STATE_COMPLETED", "status":
+                      "lost", "promised_date": "2026-11-22"}
+[PASS] 503 retried, task then completed
+
+--- 7. The refund agent calls the partner inside its workflow (node check_delivery) ----------------
+
+   C005: 'Order O1009 was never received.'
+   partner card     : SwiftShip Logistics Partner Agent
+   A2A task         : task-6ce08b160394 TASK_STATE_COMPLETED status=delivered
+   decision         : reject (delivered_with_proof)
+      reply: Hi Fatima, I'm sorry, I can't refund order O1009 (Novel - Paperback). The logistics
+      partner shows delivery on 2026-11-30 with proof of delivery (signature+photo). If you believe
+      this is wrong, reply 'human' and a colleague will investigate. Policy: [POL-STD-2026 §6] Non-
+      delivery and lost parcels.
+
+   C003: 'My order O1006 never arrived.'
+   partner card     : SwiftShip Logistics Partner Agent
+   A2A task         : task-342d6e290a67 TASK_STATE_COMPLETED status=lost
+   decision         : refund (parcel_lost)
+      reply: Hi Meera, I've issued a refund of Rs 1,200 for order O1006 (Cookbook Set). The
+      logistics partner confirmed the parcel is lost. Your refund ID is RF-E5CDC84D24. Refunds
+      normally reach your original payment method in 5 to 7 working days [FAQ-2026 §4]. Policy:
+      [POL-NE-2025 §5] Non-delivery and lost parcels; [FAQ-2026 §4] How long does a refund take.
+
+   C005: 'My headphones O1010 have not arrived yet.'
+   partner card     : SwiftShip Logistics Partner Agent
+   A2A task         : task-f2f990d102c8 TASK_STATE_COMPLETED status=in_transit
+   decision         : reject (in_transit_within_grace)
+      reply: Hi Fatima, I'm sorry, I can't refund order O1010 (Over-ear Headphones). The parcel is
+      in transit and 2 days past the promised date (2026-12-08); refunds start after 5 days. Please
+      wait a few more days; if it still hasn't arrived, write back and I'll check again. Policy:
+      [POL-STD-2026 §6] Non-delivery and lost parcels.
+[PASS] proof -> reject, lost -> refund, in transit within grace -> reject
+
+[FAIL] EVIDENCE 7 overall

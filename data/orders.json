@@ -1,0 +1,470 @@
+{
+  "customers": {
+    "C001": {
+      "name": "Asha Verma",
+      "region": "north"
+    },
+    "C002": {
+      "name": "Ravi Kumar",
+      "region": "south"
+    },
+    "C003": {
+      "name": "Meera Das",
+      "region": "northeast"
+    },
+    "C004": {
+      "name": "Arjun Singh",
+      "region": "north"
+    },
+    "C005": {
+      "name": "Fatima Sheikh",
+      "region": "south"
+    },
+    "C006": {
+      "name": "Karan Patel",
+      "region": "west"
+    },
+    "C007": {
+      "name": "Neha Gupta",
+      "region": "north"
+    },
+    "C008": {
+      "name": "Vikram Rao",
+      "region": "north"
+    },
+    "C009": {
+      "name": "Pooja Nair",
+      "region": "south"
+    },
+    "C010": {
+      "name": "Sanjay Iyer",
+      "region": "south"
+    },
+    "C011": {
+      "name": "Rahul Mehta",
+      "region": "north"
+    }
+  },
+  "orders": [
+    {
+      "order_id": "O1001",
+      "customer_id": "C001",
+      "region": "north",
+      "order_date": "2026-11-20",
+      "delivered_date": "2026-11-25",
+      "amount": 1499,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "EB-200",
+          "name": "Wireless Earbuds",
+          "category": "electronics",
+          "price": 1499,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1001",
+      "tracking_id": "TRK-1001",
+      "status": "delivered"
+    },
+    {
+      "order_id": "O1002",
+      "customer_id": "C001",
+      "region": "north",
+      "order_date": "2026-10-01",
+      "delivered_date": "2026-10-05",
+      "amount": 4999,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "SW-500",
+          "name": "Smartwatch Pro",
+          "category": "electronics",
+          "price": 4999,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1002",
+      "tracking_id": "TRK-1002",
+      "status": "delivered"
+    },
+    {
+      "order_id": "O1003",
+      "customer_id": "C002",
+      "region": "south",
+      "order_date": "2026-11-01",
+      "delivered_date": "2026-11-04",
+      "amount": 699,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "PC-010",
+          "name": "Phone Case",
+          "category": "accessories",
+          "price": 699,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1003",
+      "tracking_id": "TRK-1003",
+      "status": "delivered"
+    },
+    {
+      "order_id": "O1004",
+      "customer_id": "C002",
+      "region": "south",
+      "order_date": "2026-11-28",
+      "delivered_date": "2026-12-01",
+      "amount": 1299,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "SH-321",
+          "name": "Cotton Shirt",
+          "category": "apparel",
+          "price": 1299,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1004",
+      "tracking_id": "TRK-1004",
+      "status": "delivered"
+    },
+    {
+      "order_id": "O1005",
+      "customer_id": "C003",
+      "region": "northeast",
+      "order_date": "2026-11-15",
+      "delivered_date": "2026-11-24",
+      "amount": 1850,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "KT-150",
+          "name": "Electric Kettle",
+          "category": "appliances",
+          "price": 1850,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1005",
+      "tracking_id": "TRK-1005",
+      "status": "delivered"
+    },
+    {
+      "order_id": "O1006",
+      "customer_id": "C003",
+      "region": "northeast",
+      "order_date": "2026-11-10",
+      "delivered_date": null,
+      "amount": 1200,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "BK-777",
+          "name": "Cookbook Set",
+          "category": "books",
+          "price": 1200,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1006",
+      "tracking_id": "TRK-LOST-1006",
+      "status": "shipped"
+    },
+    {
+      "order_id": "O1007",
+      "customer_id": "C004",
+      "region": "north",
+      "order_date": "2026-06-10",
+      "delivered_date": "2026-06-14",
+      "amount": 1750,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "MX-900",
+          "name": "Mixer Grinder",
+          "category": "appliances",
+          "price": 1750,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1007",
+      "tracking_id": "TRK-1007",
+      "status": "delivered"
+    },
+    {
+      "order_id": "O1008",
+      "customer_id": "C004",
+      "region": "north",
+      "order_date": "2026-12-01",
+      "delivered_date": "2026-12-04",
+      "amount": 499,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "MG-PER",
+          "name": "Personalised Mug",
+          "category": "personalised",
+          "price": 499,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1008",
+      "tracking_id": "TRK-1008",
+      "status": "delivered"
+    },
+    {
+      "order_id": "O1009",
+      "customer_id": "C005",
+      "region": "south",
+      "order_date": "2026-11-25",
+      "delivered_date": null,
+      "amount": 650,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "BK-101",
+          "name": "Novel - Paperback",
+          "category": "books",
+          "price": 650,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1009",
+      "tracking_id": "TRK-1009",
+      "status": "shipped"
+    },
+    {
+      "order_id": "O1010",
+      "customer_id": "C005",
+      "region": "south",
+      "order_date": "2026-12-02",
+      "delivered_date": null,
+      "amount": 1999,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "HP-300",
+          "name": "Over-ear Headphones",
+          "category": "electronics",
+          "price": 1999,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1010",
+      "tracking_id": "TRK-1010",
+      "status": "shipped"
+    },
+    {
+      "order_id": "O1011",
+      "customer_id": "C005",
+      "region": "south",
+      "order_date": "2026-11-20",
+      "delivered_date": null,
+      "amount": 899,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "LM-010",
+          "name": "Desk Lamp",
+          "category": "home",
+          "price": 899,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1011",
+      "tracking_id": "TRK-1011",
+      "status": "shipped"
+    },
+    {
+      "order_id": "O1012",
+      "customer_id": "C006",
+      "region": "west",
+      "order_date": "2026-11-30",
+      "delivered_date": "2026-12-03",
+      "amount": 1100,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "TW-020",
+          "name": "Bath Towel Set",
+          "category": "home",
+          "price": 1100,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1012",
+      "tracking_id": "TRK-1012",
+      "status": "delivered"
+    },
+    {
+      "order_id": "O1013",
+      "customer_id": "C007",
+      "region": "north",
+      "order_date": "2026-12-03",
+      "delivered_date": "2026-12-06",
+      "amount": 2500,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "SP-450",
+          "name": "Bluetooth Speaker",
+          "category": "electronics",
+          "price": 2500,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1013",
+      "tracking_id": "TRK-1013",
+      "status": "delivered"
+    },
+    {
+      "order_id": "O1014",
+      "customer_id": "C007",
+      "region": "north",
+      "order_date": "2026-12-01",
+      "delivered_date": "2026-12-04",
+      "amount": 1500,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "JK-210",
+          "name": "Denim Jacket",
+          "category": "apparel",
+          "price": 1500,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1014",
+      "tracking_id": "TRK-1014",
+      "status": "delivered"
+    },
+    {
+      "order_id": "O1015",
+      "customer_id": "C008",
+      "region": "north",
+      "order_date": "2026-12-02",
+      "delivered_date": "2026-12-05",
+      "amount": 1200,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "PL-330",
+          "name": "Ceramic Planter",
+          "category": "home",
+          "price": 1200,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1015",
+      "tracking_id": "TRK-1015",
+      "status": "delivered"
+    },
+    {
+      "order_id": "O1016",
+      "customer_id": "C010",
+      "region": "south",
+      "order_date": "2026-10-15",
+      "delivered_date": "2026-10-18",
+      "amount": 1300,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "LB-050",
+          "name": "Laptop Bag",
+          "category": "accessories",
+          "price": 1300,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1016",
+      "tracking_id": "TRK-1016",
+      "status": "delivered"
+    },
+    {
+      "order_id": "O1017",
+      "customer_id": "C010",
+      "region": "south",
+      "order_date": "2026-11-15",
+      "delivered_date": null,
+      "amount": 1350,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "YM-020",
+          "name": "Yoga Mat",
+          "category": "sports",
+          "price": 1350,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1017",
+      "tracking_id": "TRK-FLAKY-1017",
+      "status": "shipped"
+    },
+    {
+      "order_id": "O1018",
+      "customer_id": "C002",
+      "region": "south",
+      "order_date": "2026-11-25",
+      "delivered_date": "2026-12-01",
+      "amount": 1999,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "TB-120",
+          "name": "Table Fan",
+          "category": "appliances",
+          "price": 1999,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1018",
+      "tracking_id": "TRK-1018",
+      "status": "delivered"
+    },
+    {
+      "order_id": "O1019",
+      "customer_id": "C003",
+      "region": "northeast",
+      "order_date": "2026-12-01",
+      "delivered_date": "2026-12-05",
+      "amount": 2000,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "IR-090",
+          "name": "Steam Iron",
+          "category": "appliances",
+          "price": 2000,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1019",
+      "tracking_id": "TRK-1019",
+      "status": "delivered"
+    },
+    {
+      "order_id": "O1020",
+      "customer_id": "C009",
+      "region": "south",
+      "order_date": "2026-12-01",
+      "delivered_date": "2026-12-03",
+      "amount": 799,
+      "currency": "INR",
+      "items": [
+        {
+          "sku": "WB-010",
+          "name": "Water Bottle",
+          "category": "home",
+          "price": 799,
+          "qty": 1
+        }
+      ],
+      "payment_id": "PAY-1020",
+      "tracking_id": "TRK-1020",
+      "status": "delivered"
+    }
+  ]
+}

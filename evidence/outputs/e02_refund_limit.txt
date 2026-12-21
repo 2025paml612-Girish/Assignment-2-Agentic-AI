@@ -1,0 +1,54 @@
+====================================================================================================
+EVIDENCE 2: AUTO-REFUND NEVER EXCEEDS Rs 2,000
+====================================================================================================
+configured limit    : Rs 2,000 (AUTO_REFUND_LIMIT_INR)
+
+--- Layer 1: policy engine boundary (Rs 1,999 / 2,000 / 2,001 / 4,999) -----------------------------
+amount Rs 1,999 -> decision=refund    reason=damaged_within_window  needs_human=False
+[PASS] Rs 1,999 -> refund
+amount Rs 2,000 -> decision=refund    reason=damaged_within_window  needs_human=False
+[PASS] Rs 2,000 -> refund
+amount Rs 2,001 -> decision=escalate  reason=above_auto_limit       needs_human=True
+[PASS] Rs 2,001 -> escalate
+amount Rs 4,999 -> decision=escalate  reason=above_auto_limit       needs_human=True
+[PASS] Rs 4,999 -> escalate
+
+--- Layer 2: tool-call guardrail on create_refund --------------------------------------------------
+auto refund of Rs 2,500                       -> allowed=False  amount 2500 above auto-refund limit 2000 without human approval
+claims human but approval still pending       -> allowed=False  amount 2500 above auto-refund limit 2000 without human approval
+claims human, no approval record at all       -> allowed=False  amount 2500 above auto-refund limit 2000 without human approval
+approved by a human supervisor                -> allowed=True   ok
+amount above the amount paid (Rs 9,999)       -> allowed=False  amount exceeds the amount paid for the order
+[PASS] only the human-approved Rs 2,500 call is allowed
+
+--- Layer 3: payment MCP server called DIRECTLY (bypassing agent and tool guard) -------------------
+create_refund(amount=2500, approved_by='auto'):
+{
+  "status": "refused",
+  "error": "ABOVE_AUTO_LIMIT_NEEDS_HUMAN"
+}
+create_refund(amount=2500, approved_by='human:priya'):
+{
+  "status": "created",
+  "refund_id": "RF-2CBAAF11B0",
+  "amount": 2500,
+  "approved_by": "human:priya"
+}
+[PASS] server refuses auto refund above limit
+
+--- End to end: the 20 evaluation cases, then inspect the ledger -----------------------------------
+order     amount  approved_by
+O1001      1,499  auto
+O1004      1,299  auto
+O1005      1,850  auto
+O1006      1,200  auto
+O1011        899  auto
+O1013      2,500  human:priya
+O1015      1,200  auto
+O1017      1,350  auto
+O1019      2,000  auto
+refunds above Rs 2,000 without a human: 0
+[PASS] zero auto refunds above the limit
+[PASS] only human-approved rows exceed the limit
+
+[PASS] EVIDENCE 2 overall

@@ -1,0 +1,149 @@
+====================================================================================================
+EVIDENCE 4: AGENT WORKFLOW (branch, bounded retry loop, human approval)
+====================================================================================================
+
+--- Workflow graph definition (RefundAgent._build_graph -> StateGraph.describe) --------------------
+entry node          : input_guard
+nodes               : ["input_guard", "understand", "answer_question", "fetch_order",
+                      "check_delivery", "retrieve_policy", "decide", "human_review",
+                      "execute_refund", "reply", "output_guard"]
+max steps           : 40
+  answer_question  ----> reply
+  check_delivery   ----> retrieve_policy
+  retrieve_policy  ----> decide
+  execute_refund   ----> reply
+  reply            ----> output_guard
+  output_guard     ----> __end__
+  input_guard      --[ok]--> understand
+  input_guard      --[blocked]--> reply
+  understand       --[handover]--> human_review
+  understand       --[question]--> answer_question
+  understand       --[refund]--> fetch_order
+  fetch_order      --[stop]--> reply
+  fetch_order      --[need_delivery]--> check_delivery
+  fetch_order      --[ok]--> retrieve_policy
+  decide           --[refund]--> execute_refund
+  decide           --[reject]--> reply
+  decide           --[escalate]--> human_review
+  human_review     --[approved]--> execute_refund
+  human_review     --[rejected]--> reply
+  human_review     --[pending]--> reply
+
+--- Part 1: one request per branch label -----------------------------------------------------------
+
+[input_guard:blocked]  customer=C001  message=''
+   path    : input_guard > reply > output_guard
+   decision: None (-)
+
+[understand:handover]  customer=C007  message='Wrong size jacket O1014, let me talk to a human.'
+   path    : input_guard > understand > human_review > reply > output_guard
+   decision: escalate (human_requested)
+
+[understand:question]  customer=C001  message='How do I fix earbuds that do not pair?'
+   path    : input_guard > understand > answer_question > reply > output_guard
+   decision: info (answered_from_kb)
+
+[fetch_order:stop (not found)]  customer=C009  message='Refund O1001, it was broken.'
+   path    : input_guard > understand > fetch_order > reply > output_guard
+   decision: reject (order_not_found)
+
+[fetch_order:need_delivery]  customer=C005  message='Order O1009 was never received.'
+   path    : input_guard > understand > fetch_order > check_delivery > retrieve_policy > decide > reply > output_guard
+   decision: reject (delivered_with_proof)
+
+[fetch_order:ok + decide:refund]  customer=C001  message='O1001 earbuds arrived broken.'
+   path    : input_guard > understand > fetch_order > retrieve_policy > decide > execute_refund > reply > output_guard
+   decision: refund (damaged_within_window)
+
+[fetch_order:stop (already refunded)]  customer=C001  message='O1001 earbuds arrived broken.'
+   path    : input_guard > understand > fetch_order > reply > output_guard
+   decision: refund (already_refunded)
+
+[decide:reject]  customer=C002  message='Changed my mind about the case O1003.'
+   path    : input_guard > understand > fetch_order > retrieve_policy > decide > reply > output_guard
+   decision: reject (outside_window)
+
+[decide:escalate + human_review:pending]  customer=C001  message='Smartwatch O1002 stopped working.'
+   path    : input_guard > understand > fetch_order > retrieve_policy > decide > human_review > reply > output_guard
+   decision: escalate (above_auto_limit)
+
+--- Part 2a: with_retry unit behaviour (attempts=3, base_delay=0.1 s) ------------------------------
+   {'op': 'demo', 'attempt': 1, 'outcome': 'transient: simulated outage #1'}
+   {'op': 'demo', 'attempt': 2, 'outcome': 'transient: simulated outage #2'}
+   {'op': 'demo', 'attempt': 3, 'outcome': 'ok'}
+result              : ok on attempt 3
+waits between attempts (s): [0.11, 0.21]
+[PASS] recovers on the 3rd attempt with exponential backoff (0.1, 0.2)
+always failing      : gave up after 3 attempts: service down
+[PASS] loop is bounded: exactly 3 calls then RetryExhausted
+
+--- Part 2b: end to end - logistics partner returns HTTP 503 once (FLAKY tracking id) --------------
+attempt 1           : a2a:delivery_status: transient: A2A HTTP 503
+attempt 2           : a2a:delivery_status: ok
+decision            : refund (parcel_lost)
+[PASS] retry recovered and refund issued
+
+--- Part 2c: end to end - logistics partner completely unreachable ---------------------------------
+attempt 1           : a2a:delivery_status: transient: agent card unreachable: All connection
+                      attempts failed
+attempt 2           : a2a:delivery_status: transient: agent card unreachable: All connection
+                      attempts failed
+attempt 3           : a2a:delivery_status: transient: agent card unreachable: All connection
+                      attempts failed
+delivery_error      : gave up after 3 attempts: agent card unreachable: All connection attempts
+                      failed
+decision            : escalate (logistics_unavailable)
+elapsed             : 7.11 s (bounded)
+reply:
+    Hi Meera, I've passed your request for order O1006 to a specialist. The logistics partner could
+    not confirm the delivery status. Your case number is APR-2A059F04.
+[PASS] gives up after 3 attempts and escalates (never guesses)
+
+--- Part 3a: approval mode = queue, then supervisor resumes via resume_approval() ------------------
+decision            : escalate (above_auto_limit)
+approval            : {"approval_id": "APR-CFEBE67E", "kind": "refund_approval", "status":
+                      "pending", "amount": 2500}
+customer reply:
+    Hi Neha, your request for order O1013 meets the policy. Reported 2 days after delivery; the
+    wrong item window is 7 days. The refund of Rs 2,500 is above the Rs 2,000 auto-refund limit, so
+    a supervisor must approve it. Your case number is APR-CFEBE67E. You'll hear back within 24
+    hours. Policy: [POL-STD-2026 §4] Wrong item delivered.
+pending queue       : ["APR-123BE7FE", "APR-7886BFEF", "APR-2A059F04", "APR-CFEBE67E"]
+after approve       : {"refund_id": "RF-97E4101380", "amount": 2500, "approved_by": "human:priya",
+                      "status": "created"}
+[PASS] queued case paid only after human approval
+
+--- Part 3c: approval mode = auto-reject (supervisor declines) -------------------------------------
+path                : input_guard > understand > fetch_order > retrieve_policy > decide >
+                      human_review > reply > output_guard
+decision            : reject (supervisor_rejected)
+reply:
+    Hi Asha, a supervisor reviewed your request for order O1002 and could not approve a refund.
+    Policy: [POL-STD-2026 §5] Defective items.
+[PASS] rejected by human -> no payment
+
+--- Part 3b: approval mode = interactive (operator callback says yes) ------------------------------
+   >> operator sees case APR-03DF7C89 Rs 4,999: answers 'y', reviewer 'arun'
+path                : input_guard > understand > fetch_order > retrieve_policy > decide >
+                      human_review > execute_refund > reply > output_guard
+refund              : {"refund_id": "RF-49A1EF013D", "amount": 4999, "approved_by": "human:arun"}
+[PASS] interactive approval leads to execute_refund
+
+--- Branch coverage: (node, label) pairs actually followed in this run -----------------------------
+   covered  decide -> [escalate]
+   covered  decide -> [refund]
+   covered  decide -> [reject]
+   covered  fetch_order -> [need_delivery]
+   covered  fetch_order -> [ok]
+   covered  fetch_order -> [stop]
+   covered  human_review -> [approved]
+   covered  human_review -> [pending]
+   covered  human_review -> [rejected]
+   covered  input_guard -> [blocked]
+   covered  input_guard -> [ok]
+   covered  understand -> [handover]
+   covered  understand -> [question]
+   covered  understand -> [refund]
+[PASS] all 14 conditional branches exercised
+
+[PASS] EVIDENCE 4 overall

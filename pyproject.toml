@@ -1,0 +1,30 @@
+[project]
+name = "refund-agent"
+version = "1.0.0"
+description = "Customer support refund resolution agent: agentic workflow, agentic RAG, MCP (2026-07-28), A2A 1.0, guardrails"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.29.0",
+    "mcp>=2.4.0,<3",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.5",
+    "starlette>=1.11.2",
+    "uvicorn>=0.58.0",
+]
+
+[project.scripts]
+refund-agent = "refund_agent.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

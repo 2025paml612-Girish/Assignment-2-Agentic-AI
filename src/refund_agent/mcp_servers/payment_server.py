@@ -4,6 +4,8 @@ create_refund is the only write tool. It is idempotent: the same idempotency_key
 the same refund and never pays twice. A second, different key for an already refunded order is
 refused too (UNIQUE(order_id)), so a repeated request with a new key cannot double pay either.
 
+Set PAYMENT_SIMULATE_OUTAGE=1 to make every create_refund call fail before anything is written (the
+agent then queues a 'refund_retry' case for a supervisor).
 Set PAYMENT_SIMULATE_LOST_RESPONSE=1 to simulate a gateway timeout that happens AFTER the refund is
 committed (the worst case for double refunds). The agent's bounded retry then resends the same key.
 
@@ -67,6 +69,9 @@ def create_refund(idempotency_key: str, order_id: str, customer_id: str, payment
     """Create a refund. Safe to retry: the same idempotency_key returns the original refund
     (status 'already_processed') instead of paying again."""
     limit = get_settings().auto_refund_limit_inr
+    if os.environ.get("PAYMENT_SIMULATE_OUTAGE") == "1":
+        # Demo/test switch: the gateway is down BEFORE anything is written, on every call.
+        raise ToolError("TRANSIENT: payment gateway unavailable (simulated outage)")
     with closing(_db()) as conn:
         conn.execute("BEGIN IMMEDIATE")  # serialise writers: no race can create two refunds
         try:

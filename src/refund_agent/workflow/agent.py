@@ -226,21 +226,37 @@ class RefundAgent:
                                    attempts=self.s.max_tool_attempts, base_delay=self.s.retry_base_delay_s,
                                    label="mcp:create_refund", log=s.retries)
         except (RetryExhausted, ToolBlocked, RuntimeError) as exc:
-            s.refund_error = str(exc)
-            s.decision = DecisionResult("escalate", "refund_failed", f"The refund could not be completed ({exc}).",
-                                        needs_human=True, citations=d.citations)
-            s.final_decision = "escalate"
             self.audit.record(s.request.request_id, "refund_failed", {"error": str(exc)})
+            self._queue_refund_retry(s, d, "refund_failed", f"The refund could not be completed ({exc}).", str(exc))
             return
         if res.get("status") in ("created", "already_processed"):
             s.refund = res
             s.final_decision = "refund"
+            self.audit.record(s.request.request_id, "refund_executed", {"result": res})
         else:
-            s.refund_error = res.get("error")
-            s.decision = DecisionResult("escalate", "refund_refused", f"Payment server refused: {res.get('error')}",
-                                        needs_human=True, citations=d.citations)
-            s.final_decision = "escalate"
-        self.audit.record(s.request.request_id, "refund_executed", {"result": res})
+            self.audit.record(s.request.request_id, "refund_executed", {"result": res})
+            self._queue_refund_retry(s, d, "refund_refused", f"Payment server refused: {res.get('error')}",
+                                     str(res.get("error")))
+
+    def _queue_refund_retry(self, s: AgentState, d: DecisionResult, code: str, explanation: str, error: str) -> None:
+        """A refund that was decided but could not be paid goes to the approval queue as a 'refund_retry' case.
+
+        Approving the case retries create_refund with the SAME idempotency key (so it can never pay twice);
+        rejecting it closes the case without payment.
+        """
+        s.refund_error = error
+        row = self.approvals.create(
+            request_id=s.request.request_id, customer_id=s.request.customer_id, order_id=s.order["order_id"],
+            amount=int(d.amount), kind="refund_retry", reason_code=code, summary=explanation,
+            context={"message": s.sanitized_message, "citations": [c.label() for c in d.citations],
+                     "original_reason_code": d.reason_code})
+        s.approval = row
+        s.decision = DecisionResult("escalate", code, explanation, amount=int(d.amount), needs_human=True,
+                                    citations=d.citations)
+        s.final_decision = "escalate"
+        self.audit.record(s.request.request_id, "human_review",
+                          {"approval_id": row["approval_id"], "kind": "refund_retry", "status": row["status"],
+                           "reason_code": code})
 
     async def n_reply(self, s: AgentState) -> None:
         if s.final_decision is None and s.decision is not None:
@@ -271,16 +287,27 @@ class RefundAgent:
         return await self.graph.run(AgentState(request=request))
 
     async def resume_approval(self, approval_id: str, status: str, reviewer: str, note: str = "") -> dict[str, Any]:
-        """Called by `refund-agent approvals approve|reject`. Re-runs the decision with the human's verdict."""
+        """Called by `refund-agent approvals approve|reject`. Applies the human's verdict and audits it.
+
+        refund_approval / refund_retry: approve -> pay through the normal tool guard + idempotent create_refund;
+                                        reject  -> no payment.
+        handover:                       approve or reject -> the case is closed (status 'closed').
+        """
         row = self.approvals.get(approval_id)
         if row is None:
             raise KeyError(approval_id)
-        if row["kind"] != "refund_approval":
-            self.approvals.decide(approval_id, "approved" if status == "approved" else "rejected", reviewer, note)
+        already = row["status"] != "pending"
+        if row["kind"] not in ("refund_approval", "refund_retry"):
+            row = self.approvals.decide(approval_id, "closed", reviewer, note)
+            self.audit.record(row["request_id"], "human_decision",
+                              {"approval_id": approval_id, "kind": row["kind"], "action": status,
+                               "status": row["status"], "reviewer": reviewer, "note": note,
+                               "already_decided": already}, actor=f"human:{reviewer}")
             return {"approval_id": approval_id, "result": "handover closed"}
         row = self.approvals.decide(approval_id, status, reviewer, note)
         self.audit.record(row["request_id"], "human_decision",
-                          {"approval_id": approval_id, "status": row["status"], "reviewer": reviewer, "note": note},
+                          {"approval_id": approval_id, "kind": row["kind"], "action": status, "status": row["status"],
+                           "reviewer": reviewer, "note": note, "already_decided": already},
                           actor=f"human:{reviewer}")
         if row["status"] != "approved":
             return {"approval_id": approval_id, "result": "rejected - no refund"}
@@ -296,11 +323,14 @@ class RefundAgent:
         from ..models import Citation
         cites = [Citation(*lbl.strip("[]").split(" ", 1), title="", source_type="refund_policy")
                  for lbl in ctx["citations"]]
-        s.decision = DecisionResult("escalate", "above_auto_limit", row["summary"], amount=int(row["amount"]),
+        s.decision = DecisionResult("escalate", row["reason_code"], row["summary"], amount=int(row["amount"]),
                                     citations=cites)
         s.approval = row
         await self.n_execute_refund(s)
-        return {"approval_id": approval_id, "result": s.final_decision, "refund": s.refund, "error": s.refund_error}
+        out = {"approval_id": approval_id, "result": s.final_decision, "refund": s.refund, "error": s.refund_error}
+        if s.final_decision != "refund" and s.approval and s.approval["approval_id"] != approval_id:
+            out["new_case"] = s.approval["approval_id"]  # the retry failed again: a fresh case was queued
+        return out
 
 
 @asynccontextmanager

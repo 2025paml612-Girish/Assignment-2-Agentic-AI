@@ -5,6 +5,12 @@ Modes (APPROVAL_MODE or --approval):
   interactive  : ask the operator in the terminal right now (y/n)
   auto-approve / auto-reject : for demos and tests only
 A queued case is resumed later with `refund-agent approvals approve <id> --reviewer <name>`.
+
+Case kinds:
+  refund_approval  an eligible refund above the auto-refund limit (approve = pay, reject = no payment)
+  refund_retry     a decided refund whose payment failed or was refused (approve = retry the payment with
+                   the same idempotency key, reject = no payment)
+  handover         anything else a person must handle (approve or reject = close the case)
 """
 from __future__ import annotations
 
@@ -48,7 +54,7 @@ class ApprovalStore:
             return dict(conn.execute("SELECT * FROM approvals WHERE approval_id=?", (aid,)).fetchone())
 
     def decide(self, approval_id: str, status: str, reviewer: str, note: str = "") -> dict[str, Any]:
-        assert status in ("approved", "rejected")
+        assert status in ("approved", "rejected", "closed")  # closed = a handover that a person handled
         with closing(self._db()) as conn, conn:
             row = conn.execute("SELECT * FROM approvals WHERE approval_id=?", (approval_id,)).fetchone()
             if row is None:

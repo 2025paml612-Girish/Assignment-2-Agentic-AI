@@ -62,6 +62,11 @@ def compose_reply(state: AgentState, customer_name: str | None, refund_time_hint
     if d.reason_code == "above_auto_limit":
         return (hi + f"your request for order {oid} meets the policy. {d.explanation}" + case_txt +
                 " You'll hear back within 24 hours." + _cites(state))
+    if d.reason_code in ("refund_failed", "refund_refused"):
+        # Never show the customer the technical error; it is in the audit log and the approval case.
+        return (hi + f"your refund of Rs {int(d.amount):,} for order {oid} meets the policy, but our payment system "
+                "could not complete it just now. A colleague will finish it, and it can only be paid once."
+                + case_txt + " You'll hear back within 24 hours." + _cites(state))
     if d.reason_code == "policy_unknown":
         return (hi + "I don't know which refund policy applies to your order, and I won't guess. "
                 "I've passed it to a specialist." + case_txt)

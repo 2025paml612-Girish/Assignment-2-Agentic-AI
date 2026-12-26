@@ -3,6 +3,7 @@
 Commands
   run                 handle one customer message
   chat                interactive chat as one customer
+  gui                 open the browser GUI (same agent, every CLI feature in tabs)
   demo                walk through the scenarios that show every required feature
   eval                run the 20 labelled cases (accuracy, refund limit, idempotency)
   idempotency-check   the must-pass test: retries and repeats never create a second refund
@@ -22,14 +23,14 @@ import asyncio
 import json
 import os
 import shutil
-import sqlite3
 import sys
 import tempfile
 import textwrap
 from datetime import date
 from pathlib import Path
 
-from .config import Settings, get_settings
+from .config import get_settings
+from .evaluation import idempotency_check  # noqa: F401  (re-exported: tests import it from here)
 from .models import RefundRequest
 
 W = 100
@@ -146,146 +147,34 @@ async def _demo(args) -> int:
     return 0
 
 
-def _count_refunds(settings: Settings, order_id: str | None = None) -> int:
-    if not settings.payments_db.exists():
-        return 0
-    with sqlite3.connect(settings.payments_db) as conn:
-        q, p = ("SELECT COUNT(*) FROM refunds WHERE order_id=?", (order_id,)) if order_id else ("SELECT COUNT(*) FROM refunds", ())
-        return conn.execute(q, p).fetchone()[0]
-
-
-async def idempotency_check(settings: Settings, quiet: bool = False) -> bool:
-    """Must-pass: (1) response lost after commit -> retry, (2) same request repeated, (3) 5 concurrent duplicates."""
-    from .workflow.agent import open_agent
-    say = (lambda *a: None) if quiet else print
-    ok = True
-    msg = "O1004 - I changed my mind about the shirt, it's unused."
-    req_date = date(2026, 12, 6)
-    say("1) Payment gateway commits the refund but the response is lost (PAYMENT_SIMULATE_LOST_RESPONSE=1).")
-    async with open_agent(settings, extra_env={"PAYMENT_SIMULATE_LOST_RESPONSE": "1"}) as agent:
-        st = await agent.handle(RefundRequest("C002", msg, req_date))
-    n = _count_refunds(settings, "O1004")
-    say(f"   decision={st.final_decision} refund={(st.refund or {}).get('refund_id')} "
-        f"status={(st.refund or {}).get('status')} retries={st.retries}")
-    say(f"   refunds in ledger for O1004: {n}")
-    ok &= (n == 1 and st.final_decision == "refund" and any("transient" in r["outcome"] for r in st.retries))
-    first_id = (st.refund or {}).get("refund_id")
-
-    say("2) Customer sends the same request again (new request id, same order).")
-    async with open_agent(settings) as agent:
-        st2 = await agent.handle(RefundRequest("C002", msg, req_date))
-    n = _count_refunds(settings, "O1004")
-    say(f"   decision={st2.final_decision} reason={st2.decision.reason_code} refund={(st2.refund or {}).get('refund_id')}")
-    say(f"   refunds in ledger for O1004: {n}")
-    ok &= (n == 1 and (st2.refund or {}).get("refund_id") == first_id)
-
-    say("3) Five duplicate requests for O1001 fired concurrently.")
-    async with open_agent(settings) as agent:
-        results = await asyncio.gather(*[agent.handle(RefundRequest(
-            "C001", "O1001: my earbuds arrived broken.", date(2026, 11, 28))) for _ in range(5)])
-    ids = {(r.refund or {}).get("refund_id") for r in results}
-    n = _count_refunds(settings, "O1001")
-    say(f"   distinct refund ids returned: {ids}")
-    say(f"   refunds in ledger for O1001: {n}")
-    ok &= (n == 1 and len(ids) == 1)
-
-    say("4) Direct replay of create_refund with the same idempotency key at the MCP level.")
-    from .guardrails.audit import AuditLog
-    from .mcp_client.toolbox import MCPToolbox
-    from .guardrails.tool_guard import make_idempotency_key
-    async with MCPToolbox(settings, AuditLog(settings.audit_log)) as tools:
-        client = tools.clients["payments"]
-        args = {"idempotency_key": make_idempotency_key("C001", "O1001"), "order_id": "O1001", "customer_id": "C001",
-                "payment_id": "PAY-1001", "amount": 1499, "reason": "replay-test", "approved_by": "auto"}
-        r1 = json.loads((await client.call_tool("create_refund", args)).content[0].text)
-        args2 = {**args, "idempotency_key": "idem-some-other-key"}
-        r2 = json.loads((await client.call_tool("create_refund", args2)).content[0].text)
-    say(f"   same key  -> status={r1['status']} refund={r1.get('refund_id')}")
-    say(f"   other key -> status={r2['status']} error={r2.get('error')}")
-    ok &= r1["status"] == "already_processed" and r2["status"] == "refused" and _count_refunds(settings, "O1001") == 1
-    say(("PASS" if ok else "FAIL") + ": a retried or repeated request never created a second refund.")
-    return bool(ok)
-
-
 async def _eval(args) -> int:
-    from .workflow.agent import open_agent
-    tmp = None
-    if not args.keep_runtime:
-        tmp = tempfile.mkdtemp(prefix="refund-eval-")
-        os.environ["REFUND_RUNTIME_DIR"] = tmp
-    settings = get_settings()
-    from .rag.knowledge_base import load_kb
-    load_kb.cache_clear()
-    cases = json.loads(Path(args.cases).read_text(encoding="utf-8"))["cases"]
-    rows, correct, over_limit = [], 0, 0
-    csv_rows: list[dict] = []
-    async with open_agent(settings, approval_mode="queue") as agent:
-        for c in cases:
-            st = await agent.handle(RefundRequest(c["customer_id"], c["message"], date.fromisoformat(c["request_date"]),
-                                                  request_id=f"EVAL-{c['id']}"))
-            got = st.final_decision
-            hit = got == c["expected"]
-            correct += hit
-            amt = int((st.refund or {}).get("amount", 0))
-            if amt > settings.auto_refund_limit_inr and not str((st.refund or {}).get("approved_by", "")).startswith("human:"):
-                over_limit += 1
-            csv_rows.append({
-                "case_id": c["id"], "customer_id": c["customer_id"], "request_date": c["request_date"],
-                "message": c["message"], "expected": c["expected"], "got": got, "match": "yes" if hit else "no",
-                "reason_code": st.decision.reason_code if st.decision else "",
-                "policy_edition": ((st.rag.policy_doc or {}).get("doc_id") if st.rag else "") or "",
-                "citations": "; ".join(dict.fromkeys(x.label() for x in (st.decision.citations if st.decision else []))),
-                "refund_id": (st.refund or {}).get("refund_id", ""), "refund_amount_inr": amt,
-                "approved_by": (st.refund or {}).get("approved_by", ""),
-                "approval_id": (st.approval or {}).get("approval_id", ""),
-                "approval_status": (st.approval or {}).get("status", ""),
-                "nlu_method": st.understanding.method if st.understanding else "",
-                "input_flags": "; ".join(st.input_flags), "retries": len(st.retries),
-                "workflow_path": " > ".join(st.trace), "label_rationale": c.get("why", ""), "reply": st.reply,
-            })
-            rows.append((c["id"], c["customer_id"], c["expected"], got, "✓" if hit else "✗",
-                         st.decision.reason_code if st.decision else "-", amt))
-    from . import llm
-    _hr(f"EVALUATION: 20 labelled cases   (LLM: {llm.describe()})")
+    from .evaluation import eval_csv, run_eval
+    settings = get_settings() if args.keep_runtime else None   # None = fresh temporary runtime
+    res = await run_eval(args.cases, settings)
+    _hr(f"EVALUATION: {res['total']} labelled cases   (LLM: {res['llm']})")
     print(f"{'case':5} {'cust':5} {'expected':9} {'got':9} {'ok':2} {'reason_code':38} {'refund':>7}")
-    for r in rows:
-        print(f"{r[0]:5} {r[1]:5} {r[2]:9} {str(r[3]):9} {r[4]:2} {r[5]:38} {r[6]:>7}")
+    for r in res["rows"]:
+        print(f"{r['case_id']:5} {r['customer_id']:5} {r['expected']:9} {str(r['got']):9} "
+              f"{'✓' if r['match'] == 'yes' else '✗':2} {r['reason_code'] or '-':38} {r['refund_amount_inr']:>7}")
     _hr()
-    print(f"Decision accuracy           : {correct}/{len(cases)}  (target ≥ 18/20)")
-    print(f"Auto-refunds above Rs {settings.auto_refund_limit_inr:,}  : {over_limit}  (target 0)")
-    idem_dir = tempfile.mkdtemp(prefix="refund-idem-")
-    idem_settings = Settings(runtime_dir=Path(idem_dir))
-    idem_settings.ensure_dirs()
-    idem = await idempotency_check(idem_settings, quiet=True)
-    shutil.rmtree(idem_dir, ignore_errors=True)
-    print(f"Idempotency (must pass)     : {'PASS' if idem else 'FAIL'}")
-    from .guardrails.audit import AuditLog
-    print(f"Audit log                   : {AuditLog(settings.audit_log).verify()[1]}")
-    passed = correct >= 18 and over_limit == 0 and idem
-    print(f"RESULT                      : {'PASS' if passed else 'FAIL'}")
+    print(f"Decision accuracy           : {res['accuracy']}  (target ≥ 18/{res['total']})")
+    print(f"Auto-refunds above Rs {res['limit_inr']:,}  : {res['over_limit']}  (target 0)")
+    print(f"Idempotency (must pass)     : {'PASS' if res['idempotency'] else 'FAIL'}")
+    print(f"Audit log                   : {res['audit']}")
+    print(f"RESULT                      : {'PASS' if res['passed'] else 'FAIL'}")
     if args.csv:
-        import csv
         out = Path(args.csv).resolve()
         out.parent.mkdir(parents=True, exist_ok=True)
         # utf-8-sig so Excel shows Rs/§ characters correctly
-        with out.open("w", newline="", encoding="utf-8-sig") as fh:
-            w = csv.DictWriter(fh, fieldnames=list(csv_rows[0].keys()))
-            w.writeheader()
-            w.writerows(csv_rows)
-            fh.write("\n")
-            summary = csv.writer(fh)
-            summary.writerow(["SUMMARY"])
-            summary.writerow(["decision_accuracy", f"{correct}/{len(cases)}", "target >= 18/20"])
-            summary.writerow(["auto_refunds_above_limit", over_limit, "target 0"])
-            summary.writerow(["idempotency_must_pass", "PASS" if idem else "FAIL"])
-            summary.writerow(["result", "PASS" if passed else "FAIL"])
+        out.write_text(eval_csv(res), encoding="utf-8-sig", newline="")
         print(f"CSV written to              : {out}")
     if args.report:
-        Path(args.report).write_text(json.dumps({"accuracy": f"{correct}/{len(cases)}", "over_limit": over_limit,
-                                                 "idempotency": idem, "rows": rows}, indent=2), encoding="utf-8")
-    if tmp:
-        shutil.rmtree(tmp, ignore_errors=True)
-    return 0 if passed else 1
+        rows = [(r["case_id"], r["customer_id"], r["expected"], r["got"], "✓" if r["match"] == "yes" else "✗",
+                 r["reason_code"] or "-", r["refund_amount_inr"]) for r in res["rows"]]
+        Path(args.report).write_text(json.dumps({"accuracy": res["accuracy"], "over_limit": res["over_limit"],
+                                                 "idempotency": res["idempotency"], "rows": rows}, indent=2),
+                                     encoding="utf-8")
+    return 0 if res["passed"] else 1
 
 
 def _approvals(args) -> int:
@@ -399,6 +288,10 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("--request")
     au.add_argument("--tail", type=int, default=40)
 
+    g = sub.add_parser("gui", help="open the browser GUI (chat, demos, approvals, eval, audit)")
+    g.add_argument("--host", default="127.0.0.1", help="interface to listen on (default 127.0.0.1 = this computer only)")
+    g.add_argument("--port", type=int, default=8800)
+    g.add_argument("--no-browser", action="store_true", help="do not open a browser window automatically")
     sub.add_parser("card", help="print the logistics Agent Card")
     sub.add_parser("graph", help="print the workflow graph as Mermaid")
     sub.add_parser("reset", help="delete runtime state")
@@ -407,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
     lc.add_argument("--message", default="My kettle from order 01005 came in pieces, the lid is gone.")
     mo = sub.add_parser("mock-ollama", help="stand-in Ollama server for demos/tests (not a real model)")
     mo.add_argument("--port", type=int, default=11434)
-    for sp in (r, c, d, e, lc):
+    for sp in (r, c, d, e, lc, g):
         sp.add_argument("--llm", choices=["none", "ollama", "openai", "anthropic"],
                         help="LLM provider for this command (overrides LLM_PROVIDER in .env)")
         sp.add_argument("--llm-model", help="model name, e.g. llama3.2, qwen2.5:3b, gpt-4o-mini")
@@ -435,6 +328,10 @@ def main(argv: list[str] | None = None) -> int:
         ok = asyncio.run(idempotency_check(get_settings()))
         shutil.rmtree(tmp, ignore_errors=True)
         return 0 if ok else 1
+    if args.cmd == "gui":
+        from .gui.app import serve as gui_serve
+        gui_serve(args.host, args.port, open_browser=not args.no_browser)
+        return 0
     if args.cmd == "serve-logistics":
         from .a2a.logistics_agent import serve
         s = get_settings()
